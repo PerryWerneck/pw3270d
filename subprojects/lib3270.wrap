@@ -1,0 +1,7 @@
+[wrap-git]
+url = https://github.com/PerryWerneck/lib3270.git
+revision = v6
+depth = 1
+
+[provide]
+lib3270 = lib3270_dep

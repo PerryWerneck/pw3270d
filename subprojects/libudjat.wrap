@@ -1,0 +1,7 @@
+[wrap-git]
+url = https://github.com/PerryWerneck/libudjat
+revision = v3
+depth = 1
+
+[provide]
+libudjat = libudjat_dep
