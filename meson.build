@@ -74,6 +74,7 @@ civetweb = dependency(
 
 deps = [
   dependency('json'),
+  dependency('glib-2.0'),
   civetweb,
   libudjat,
   lib3270,
