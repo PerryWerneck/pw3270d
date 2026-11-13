@@ -20,6 +20,7 @@
  #include <config.h>
  #include <udjat/defs.h>
  #include <udjat/tools/logger.h>
+ #include <application.h>
 
  using namespace Udjat;
 
@@ -27,9 +28,7 @@
 
 #ifdef DEBUG
 	Logger::verbosity(9);
-	Logger::console(true);
 #endif // DEBUG
 	
-
-	return 0;
+	return pw3270d::Application(argc,argv).run();
  }

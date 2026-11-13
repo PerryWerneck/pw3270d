@@ -144,6 +144,7 @@ includes_dir = include_directories('src/include')
 #
 sources = [
   'src/main.cpp',
+  'src/application/application.cpp',
 ]
 
 #
