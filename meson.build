@@ -62,6 +62,8 @@ libudjat = dependency(
     'product_title="@0@"'.format(project_description),
     'product_domain=@0@.@1@'.format(lib3270.get_variable('product_domain'),'http'),
     'enable_pugixml=false',
+    'enable_vmdetect=false',
+    'enable_dmiget=false',
   ],
 )
 
