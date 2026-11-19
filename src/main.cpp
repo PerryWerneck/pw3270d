@@ -28,6 +28,7 @@
 
 #ifdef DEBUG
 	Logger::verbosity(9);
+	Logger::console(true);
 #endif // DEBUG
 	
 	return pw3270d::Application(argc,argv).run();

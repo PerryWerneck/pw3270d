@@ -27,6 +27,7 @@
  #include <string>
  #include <udjat/tools/configuration.h>
  #include <glib.h>
+ #include <udjat/tools/file/path.h>
 
  using namespace std;
  using namespace Udjat;
@@ -40,8 +41,8 @@
 
 	// https://github.com/civetweb/civetweb/blob/master/docs/api/mg_init_library.md
 
-	{ "files",			MG_FEATURES_FILES,				false,	"This server is able to serve files."			},
-	{ "tls", 			MG_FEATURES_TLS,				true,	"Support for HTTPS is active."					},
+	{ "files",			MG_FEATURES_FILES,				true,	"This server is able to serve files."			},
+	{ "tls", 			MG_FEATURES_TLS,				false,	"Support for HTTPS is active."					},
 	{ "cgi", 			MG_FEATURES_CGI,				false,	"CGI scripts can be called by this webserver."	},
 	{ "ipv6", 			MG_FEATURES_IPV6,				true,	"Support IPv6 is active."	},
 	{ "lua",			MG_FEATURES_LUA,				false,	"Support for Lua scripts and Lua server pages is active."	},
@@ -60,7 +61,8 @@
  };
 
  static int log_message(const struct mg_connection *conn, const char *message);
-// static int http_error(struct mg_connection *conn, int code, const char *message) noexcept;
+ static int http_error(struct mg_connection *conn, int code, const char *message) noexcept;
+ static int init_ssl(void *ssl_ctx, void *user_data);
 
  namespace pw3270d {
 	
@@ -70,6 +72,7 @@
 		g_main_context_get_thread_default();
 
 		// Init library
+		unsigned int enabled_features;
 		{
 			unsigned int init = MG_FEATURES_WEBSOCKET;	// WebSocket is required.
 
@@ -83,7 +86,7 @@
 				}
 
 			}
-			auto enabled_features = mg_init_library(init);	
+			enabled_features = mg_init_library(init);	
 			for(const auto feature : features) {
 				if((feature.flag != MG_FEATURES_ALL) && (enabled_features & feature.flag)) {
 					if(feature.message) {
@@ -102,30 +105,99 @@
 			struct mg_callbacks callbacks;
 			memset(&callbacks,0,sizeof(callbacks));
 			callbacks.log_message = log_message;
-//			callbacks.http_error = http_error;
+			callbacks.http_error = http_error;
+
+			if(enabled_features & MG_FEATURES_TLS) {
+				callbacks.init_ssl = init_ssl;
+			}
 
 			Config::Value<string> listening_ports{
 				"civetweb",
-				"listening_ports",
+				"listening-ports",
 				"localhost:8370"
 			};
 
 			Config::Value<string> request_timeout_ms{
 				"civetweb",
-				"request_timeout_ms",
+				"request-timeout-ms",
 				"10000"
 			};
 			
 			Config::Value<string> enable_auth_domain_check{
 				"civetweb",
-				"enable_auth_domain_check",
+				"enable-auth-domain-check",
 				"no"
+			};
+
+			Config::Value<string> document_root{
+				"civetweb",
+				"document-root",
+				""
+			};
+
+			if(document_root.empty()) {
+#ifdef DEBUG
+				document_root.assign("./htdocs");
+#else
+				document_root.assign(DataDir{"htdocs"});
+#endif
+			}
+
+			// Resolve real path for document_root
+			{
+				auto path = File::Path{document_root.c_str()}.realpath();
+				path.mkdir();
+				document_root.assign(path.c_str());
+			}
+
+			/// @brief default index files (e.g. index.html,index.htm)
+			Config::Value<string> index_files{
+				"civetweb",
+				"index-files",
+				"index.html"
+			};
+
+			Config::Value<string> enable_directory_listing{
+				"civetweb",
+				"enable-directory-listing",
+				"no"
+			};
+
+			Config::Value<string> static_file_max_age{
+				"civetweb",
+				"static-file-max-age",
+				"60"
+			};
+
+			/// @brief caching headers for static files
+			Config::Value<string> static_file_cache_control{
+				"civetweb",
+				"static-file-cache-control",
+#ifdef DEBUG
+				"no-cache, no-store, must-revalidate"
+#else
+				// Long cache + revalidation
+				"public, max-age=31536000, immutable"
+#endif
+			};
+
+			/// @brief files to never serve	
+			Config::Value<string> hide_files_patterns {
+				"civetweb",
+				"hide-files-patterns",
+				".*|*.bak|*~"
 			};
 
 			const char *options[] = {
 				"listening_ports",listening_ports.c_str(),
 				"request_timeout_ms",request_timeout_ms.c_str(),
 				"enable_auth_domain_check",enable_auth_domain_check.c_str(),
+				"document_root", document_root.c_str(),
+				"index_files", index_files.c_str(),
+				"enable_directory_listing", enable_directory_listing.c_str(),
+				"static_file_max_age", static_file_max_age.c_str(),
+				"static_file_cache_control", static_file_cache_control.c_str(),
+				"hide_files_patterns", hide_files_patterns.c_str(),
 				NULL
 			};
 
@@ -133,6 +205,11 @@
 
 			if (civetweb.ctx == NULL) {
 				throw runtime_error("mg_start failed.");
+			}
+
+			Logger::String{"Listening on ",mg_get_option(civetweb.ctx,"listening_ports")}.info("civetweb");
+			if(enabled_features & MG_FEATURES_FILES) {
+				Logger::String{"Document root: ",mg_get_option(civetweb.ctx,"document_root")}.info("civetweb");			
 			}
 
 			// mg_set_request_handler(ctx, "/", (mg_request_handler) default_handler, this);
@@ -169,26 +246,64 @@
 	return 1;
  }
 
-//  int http_error(struct mg_connection *conn, int code, const char *message) noexcept {
+ int http_error(struct mg_connection *conn, int code, const char *errmsg) noexcept {
 
-// 	debug("Callback ",__FUNCTION__," called, formatting output");
+	const struct mg_request_info *req_info = mg_get_request_info(conn);
+	const char *client_ip = (req_info != NULL) ? req_info->remote_addr : "unknown";
+	const char *message = (errmsg != NULL) ? errmsg : "No message provided";
+
+	Logger::String{client_ip," ",req_info->request_uri," ",message}.error("civetweb");
+	return 1;
+ }
+
+ int init_ssl(void *ssl_ctx, void *user_data) {
+
+	int status = -1;
+
+	// 	SSL_CTX *ctx = (SSL_CTX *)ssl_ctx;
+	// 	BIO *cert_bio = NULL;
+	// 	BIO *key_bio = NULL;
+	// 	X509 *cert = NULL;
+	// 	EVP_PKEY *pkey = NULL;
+
+	// 	/* 1. Load the certificate from memory */
+	// 	cert_bio = BIO_new_mem_buf(SERVER_CERT_PEM, -1);
+	// 	if (!cert_bio) goto cleanup;
+
+	// 	cert = PEM_read_bio_X509(cert_bio, NULL, NULL, NULL);
+	// 	if (!cert || SSL_CTX_use_certificate(ctx, cert) != 1) {
+	// 		fprintf(stderr, "Failed to load SSL certificate from memory.\n");
+	// 		goto cleanup;
+	// 	}
+
+	// 	/* 2. Load the private key from memory */
+	// 	key_bio = BIO_new_mem_buf(SERVER_KEY_PEM, -1);
+	// 	if (!key_bio) goto cleanup;
+
+	// 	pkey = PEM_read_bio_PrivateKey(key_bio, NULL, NULL, NULL);
+	// 	if (!pkey || SSL_CTX_use_PrivateKey(ctx, pkey) != 1) {
+	// 		fprintf(stderr, "Failed to load SSL private key from memory.\n");
+	// 		goto cleanup;
+	// 	}
+
+	// 	/* 3. Verify that the private key matches the certificate */
+	// 	if (SSL_CTX_check_private_key(ctx) != 1) {
+	// 		fprintf(stderr, "SSL private key does not match certificate.\n");
+	// 		goto cleanup;
+	// 	}
+
+	// 	/* Return 1 to tell CivetWeb that certificate setup is complete */
+	// 	status = 1;
+
+	// cleanup:
+	// 	if (cert) X509_free(cert);
+	// 	if (pkey) EVP_PKEY_free(pkey);
+	// 	if (cert_bio) BIO_free(cert_bio);
+	// 	if (key_bio) BIO_free(key_bio);
 	
-// 	CivetWeb::Connection connection{conn};
-// 	connection.error((HTTP::StatusCode) code, message);
-
-// 	HTTP::Status status{connection.mimetype()};
-// 	status.assign(
-// 		(HTTP::StatusCode) code,
-// 		message
-// 	);
-
-// 	connection.send(
-// 		status,
-// 		strncasecmp("/api/",mg_get_request_info(conn)->local_uri,5) == 0
-// 	);
-
-// 	return 0;
-//  }
+	return status;
+	
+ }
 
 
  
