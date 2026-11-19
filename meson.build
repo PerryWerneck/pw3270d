@@ -31,6 +31,7 @@ project(
 )
 
 project_description = 'Web based tn3270 emulator'
+project_domain = 'br.app.pw3270.daemon'
 
 #
 # Versioning
@@ -42,13 +43,30 @@ pkg_minor_version = version_array[1].to_int()
 pkg_micro_version = version_array[2].to_int()
 
 #
+# Configuration
+#
+app_conf = configuration_data()
+app_conf.set_quoted('PACKAGE_NAME', meson.project_name())
+app_conf.set_quoted('PACKAGE_VERSION', meson.project_version())
+app_conf.set_quoted('PACKAGE_DESCRIPTION', project_description)
+app_conf.set('PACKAGE_VERSION_MAJOR', pkg_major_version)
+app_conf.set('PACKAGE_VERSION_MINOR', pkg_minor_version)
+app_conf.set('PACKAGE_VERSION_MICRO', pkg_micro_version)
+
+#
 # i18n
 #
 subdir('po')
 
 lib3270 = dependency(
   'lib3270', 
-  fallback: [ 'lib3270' ]
+  fallback: [ 'lib3270' ],
+  default_options: [
+    'default_library=static', 
+    'product_name="@0@"'.format(meson.project_name()),
+    'product_title="@0@"'.format(project_description),
+    'product_domain=@0@'.format(project_domain),
+  ]
 )
 
 libudjat = dependency(
@@ -60,7 +78,7 @@ libudjat = dependency(
     'default_library=static', 
     'product_name="@0@"'.format(meson.project_name()),
     'product_title="@0@"'.format(project_description),
-    'product_domain=@0@.@1@'.format(lib3270.get_variable('product_domain'),'http'),
+    'product_domain=@0@'.format(project_domain),
     'enable_pugixml=false',
     'enable_vmdetect=false',
     'enable_dmiget=false',
@@ -71,6 +89,7 @@ civetweb = dependency(
   'civetweb', 
   fallback: [ 'civetweb', 'civetweb_dep' ]
 )
+app_conf.set('HAVE_CIVETWEB', 1)
 
 deps = [
   dependency('json'),
@@ -118,20 +137,6 @@ global_cxxflags = cxx.get_supported_arguments(compiler_flags_common)
 add_project_arguments(global_cxxflags, language: 'cpp')
 
 #
-# Configuration
-#
-app_conf = configuration_data()
-app_conf.set_quoted('PACKAGE_NAME', meson.project_name())
-app_conf.set_quoted('PACKAGE_VERSION', meson.project_version())
-app_conf.set_quoted('PACKAGE_DESCRIPTION', project_description)
-app_conf.set('PACKAGE_VERSION_MAJOR', pkg_major_version)
-app_conf.set('PACKAGE_VERSION_MINOR', pkg_minor_version)
-app_conf.set('PACKAGE_VERSION_MICRO', pkg_micro_version)
-
-app_conf.set('PRODUCT_NAME', lib3270.get_variable('product_name'))
-app_conf.set('PRODUCT_VERSION', lib3270.version())
-
-#
 # Linux standards
 #
 if cxx.compiles('#include <unistd.h>', name : 'unistd.h')
@@ -147,12 +152,6 @@ sources = [
   'src/main.cpp',
   'src/application/application.cpp',
 ]
-
-#
-# SDK
-# https://mesonbuild.com/Pkgconfig-module.html
-#
-pkg = import('pkgconfig')
 
 #
 # OS dependencies
