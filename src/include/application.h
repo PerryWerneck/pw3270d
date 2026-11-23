@@ -32,6 +32,13 @@
 			mg_context *ctx = nullptr;
 		} civetweb;
 
+
+		static int static_handler(struct mg_connection *conn, Application *app);
+		static int ws_connect(const struct mg_connection *conn, Application *app);
+		static void ws_ready(struct mg_connection *conn, Application *app);
+		static int ws_data(struct mg_connection *conn, int bits, char *data, size_t len, Application *app);
+		static void ws_close(const struct mg_connection *conn, Application *app);
+
 	public:
 		Application(int argc, char **argv);
 		~Application() override;

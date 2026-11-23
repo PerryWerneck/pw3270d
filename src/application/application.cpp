@@ -28,6 +28,7 @@
  #include <udjat/tools/configuration.h>
  #include <glib.h>
  #include <udjat/tools/file/path.h>
+ #include <udjat/tools/string.h>
 
  using namespace std;
  using namespace Udjat;
@@ -212,7 +213,22 @@
 				Logger::String{"Document root: ",mg_get_option(civetweb.ctx,"document_root")}.info("civetweb");			
 			}
 
-			// mg_set_request_handler(ctx, "/", (mg_request_handler) default_handler, this);
+			mg_set_request_handler(
+				civetweb.ctx, 
+				"/" PRODUCT_NAME "/static", 
+				(mg_request_handler) static_handler, 
+				this
+			);
+
+			mg_set_websocket_handler(
+				civetweb.ctx, 
+				"/" PRODUCT_NAME "/ws", 
+				(mg_websocket_connect_handler) ws_connect, 
+				(mg_websocket_ready_handler) ws_ready,             
+				(mg_websocket_data_handler) ws_data, 
+				(mg_websocket_close_handler) ws_close, 
+				this
+			);
 
 		}
 

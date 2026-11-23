@@ -30,8 +30,9 @@ project(
 	license: 'GPL-3.0-or-later',
 )
 
+product_name='pw3270'
 project_description = 'Web based tn3270 emulator'
-project_domain = 'br.app.pw3270.daemon'
+project_domain = 'br.app."@0@".web'.format(product_name)
 
 #
 # Versioning
@@ -47,6 +48,7 @@ pkg_micro_version = version_array[2].to_int()
 #
 app_conf = configuration_data()
 app_conf.set_quoted('PACKAGE_NAME', meson.project_name())
+app_conf.set_quoted('PRODUCT_NAME', product_name)
 app_conf.set_quoted('PACKAGE_VERSION', meson.project_version())
 app_conf.set_quoted('PACKAGE_DESCRIPTION', project_description)
 app_conf.set('PACKAGE_VERSION_MAJOR', pkg_major_version)
@@ -63,7 +65,7 @@ lib3270 = dependency(
   fallback: [ 'lib3270' ],
   default_options: [
     'default_library=static', 
-    'product_name="@0@"'.format(meson.project_name()),
+    'product_name="@0@"'.format(product_name),
     'product_title="@0@"'.format(project_description),
     'product_domain=@0@'.format(project_domain),
   ]
@@ -76,7 +78,7 @@ libudjat = dependency(
   fallback: ['libudjat'],
   default_options: [
     'default_library=static', 
-    'product_name="@0@"'.format(meson.project_name()),
+    'product_name="@0@"'.format(product_name),
     'product_title="@0@"'.format(project_description),
     'product_domain=@0@'.format(project_domain),
     'enable_pugixml=false',
@@ -95,6 +97,9 @@ deps = [
   dependency('json'),
   dependency('glib-2.0'),
   civetweb,
+  dependency(
+    'uuid', 
+  ),  
   libudjat,
   lib3270,
 ]
@@ -151,6 +156,7 @@ includes_dir = include_directories('src/include')
 sources = [
   'src/main.cpp',
   'src/application/application.cpp',
+  'src/application/websocket_handler.cpp',
 ]
 
 #
