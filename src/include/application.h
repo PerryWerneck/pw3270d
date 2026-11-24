@@ -21,6 +21,8 @@
  #include <udjat/defs.h>
  #include <udjat/tools/systemservice.h>
  #include <civetweb.h>
+ #include <functional>
+ #include <udjat/tools/http/statuscodes.h>
  #include <glib.h>
 
  namespace pw3270d {
@@ -34,10 +36,24 @@
 
 
 		static int static_handler(struct mg_connection *conn, Application *app);
+
+		// Method	Path					Role
+		// POST		/pw3270/session			create, return UUID
+		// GET		/pw3270/session/{uuid}	status / screen metadata
+		// DELETE	/pw3270/session/{uuid}	destroy
+		// WS		/pw3270/ws/{uuid}		attach the live terminal
+		static int session_handler(struct mg_connection *conn, Application *app);
+
 		static int ws_connect(const struct mg_connection *conn, Application *app);
 		static void ws_ready(struct mg_connection *conn, Application *app);
 		static int ws_data(struct mg_connection *conn, int bits, char *data, size_t len, Application *app);
 		static void ws_close(const struct mg_connection *conn, Application *app);
+
+		/// @brief Execute function, handle exceptions.
+		/// @param conn The connection.
+		/// @param callback The callback to handle the connection.
+		/// @return HTTP return code.
+		int exec(struct mg_connection *conn, const std::function<Udjat::HTTP::StatusCode(const struct mg_connection *conn)> &callback) noexcept;
 
 	public:
 		Application(int argc, char **argv);

@@ -9,7 +9,8 @@ civetweb_inc = include_directories('include')
 civetweb_deps = [dependency('threads')]
 civetweb_args = [
   '-D_XOPEN_SOURCE=600',
-  '-DUSE_STACK_SIZE=102400'
+  '-DUSE_STACK_SIZE=102400',
+  '-DUSE_WEBSOCKET'
 ]
 
 openssl_dep = dependency('openssl', required: false, disabler: true)

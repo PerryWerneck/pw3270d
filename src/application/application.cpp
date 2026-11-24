@@ -29,6 +29,8 @@
  #include <glib.h>
  #include <udjat/tools/file/path.h>
  #include <udjat/tools/string.h>
+ #include <udjat/tools/http/status.h>
+ #include <sstream>
 
  using namespace std;
  using namespace Udjat;
@@ -60,7 +62,7 @@
 	{ "all",			MG_FEATURES_ALL,				false,	nullptr	},
 
  };
-
+ 
  static int log_message(const struct mg_connection *conn, const char *message);
  static int http_error(struct mg_connection *conn, int code, const char *message) noexcept;
  static int init_ssl(void *ssl_ctx, void *user_data);
@@ -220,6 +222,13 @@
 				this
 			);
 
+			mg_set_request_handler(
+				civetweb.ctx,
+				"/" PRODUCT_NAME "/session",
+				(mg_request_handler) session_handler,
+				this
+			);
+
 			mg_set_websocket_handler(
 				civetweb.ctx, 
 				"/" PRODUCT_NAME "/ws", 
@@ -254,6 +263,43 @@
 		return super::stop();
 
 	}
+
+ 	int Application::exec(struct mg_connection *conn, const std::function<HTTP::StatusCode (const struct mg_connection *conn)> &callback) noexcept {
+
+		try {
+
+			return (int) callback(conn);
+
+		} catch(const std::exception &e) {
+
+			HTTP::Status status{e,MimeType::json};
+			Logger::String{status.c_str()}.error();
+
+			// Serialize error.
+			stringstream response;
+			status.serialize(response);
+
+			string text = response.str();
+
+			// Send response, setup headers from status.
+			
+			int code = (int) status;
+			mg_response_header_start(conn, (int) status);
+			mg_response_header_add(conn, "Content-Length", std::to_string(text.size()).c_str(), -1);
+
+			// Setup response headers.
+			status.http_headers([conn](const char *name, const char *value){
+				mg_response_header_add(conn, name, value, -1);
+			});
+
+			mg_response_header_send(conn);
+            mg_send_file_body(conn,text.c_str());
+
+			return code;
+		}
+
+	}
+
 
  }
 

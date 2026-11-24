@@ -156,6 +156,7 @@ includes_dir = include_directories('src/include')
 sources = [
   'src/main.cpp',
   'src/application/application.cpp',
+  'src/application/session_handler.cpp',
   'src/application/websocket_handler.cpp',
 ]
 

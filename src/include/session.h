@@ -22,20 +22,27 @@
  #include <uuid/uuid.h>
  #include <udjat/tools/singleton.h>
  #include <lib3270/session.h>
+ #include <civetweb.h>
 
  namespace pw3270d {
 
 	class UDJAT_PRIVATE Session {
 	private:
 		uuid_t uuid;
-		H3270 *tn3270;
+		H3270 *tn3270 = nullptr;
+		mg_connection *connection = nullptr;
 
 		static Udjat::Singleton::Container<Session> sessions;
 
-	public:
 		Session();
+
+	public:
 		~Session();
 		
+		/// @brief Build a new TN3270 session with the configured host.
+		/// @return A new and unconnected session with the host.
+		static Session & factory();
+ 
 	};
 
  }
