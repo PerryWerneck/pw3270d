@@ -272,6 +272,8 @@
 
 		} catch(const std::exception &e) {
 
+			debug("--> Exception ");
+
 			HTTP::Status status{e,MimeType::json};
 			Logger::String{status.c_str()}.error();
 
@@ -293,7 +295,9 @@
 			});
 
 			mg_response_header_send(conn);
-            mg_send_file_body(conn,text.c_str());
+            mg_write(conn,text.c_str(),text.size());
+
+			debug("\n",text.c_str(),"\n");
 
 			return code;
 		}
