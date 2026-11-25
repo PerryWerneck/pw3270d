@@ -35,6 +35,8 @@
 		} civetweb;
 
 
+		static Udjat::HTTP::StatusCode send(Udjat::HTTP::StatusCode code, struct mg_connection *conn, const Udjat::Response &response);
+
 		static int static_handler(struct mg_connection *conn, Application *app);
 
 		// Method	Path					Role
@@ -53,7 +55,7 @@
 		/// @param conn The connection.
 		/// @param callback The callback to handle the connection.
 		/// @return HTTP return code.
-		int exec(struct mg_connection *conn, const std::function<Udjat::HTTP::StatusCode(const struct mg_connection *conn)> &callback) noexcept;
+		int exec(struct mg_connection *conn, const std::function<Udjat::HTTP::StatusCode(struct mg_connection *, const struct mg_request_info *)> &callback) noexcept;
 
 	public:
 		Application(int argc, char **argv);

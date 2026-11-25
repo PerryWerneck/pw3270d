@@ -30,6 +30,8 @@
  #include <udjat/tools/file/path.h>
  #include <udjat/tools/string.h>
  #include <udjat/tools/http/status.h>
+ #include <udjat/tools/http/exception.h>
+ #include <udjat/tools/response.h>
  #include <sstream>
 
  using namespace std;
@@ -70,6 +72,8 @@
  namespace pw3270d {
 	
 	Application::Application(int argc, char **argv) : Udjat::SystemService(argc,argv) {
+
+		Logger::redirect();
 
 		// Setup civetweb
 		g_main_context_get_thread_default();
@@ -264,18 +268,30 @@
 
 	}
 
- 	int Application::exec(struct mg_connection *conn, const std::function<HTTP::StatusCode (const struct mg_connection *conn)> &callback) noexcept {
+ 	int Application::exec(struct mg_connection *conn, const std::function<HTTP::StatusCode (struct mg_connection *conn, const struct mg_request_info *info)> &callback) noexcept {
 
+		const struct mg_request_info *info = mg_get_request_info(conn);
+		
 		try {
 
-			return (int) callback(conn);
+			if(!info || !info->request_method) {
+				throw HTTP::Exception{HTTP::BadRequest};
+			}
+
+			debug("Processing ",info->request_method," ",info->local_uri);
+
+			return (int) callback(conn,info);
 
 		} catch(const std::exception &e) {
 
 			debug("--> Exception ");
 
 			HTTP::Status status{e,MimeType::json};
-			Logger::String{status.c_str()}.error();
+			status.timestamp.expiration = 0;
+
+			Logger::String{
+				info->remote_addr," ",status.c_str()
+			}.error();
 
 			// Serialize error.
 			stringstream response;
@@ -291,20 +307,48 @@
 
 			// Setup response headers.
 			status.http_headers([conn](const char *name, const char *value){
+				debug("header: ",name,"='",value,"'");
 				mg_response_header_add(conn, name, value, -1);
 			});
 
 			mg_response_header_send(conn);
             mg_write(conn,text.c_str(),text.size());
 
-			debug("\n",text.c_str(),"\n");
-
 			return code;
 		}
 
 	}
 
+	HTTP::StatusCode Application::send(HTTP::StatusCode code, struct mg_connection *conn, const Udjat::Response &response) {
 
+		if(Logger::enabled(Logger::Debug)) {
+				const struct mg_request_info *request_info = mg_get_request_info(conn);
+				Logger::String{
+						request_info->remote_addr," ",
+						request_info->local_uri," Sending response ",
+						code
+				}.info();
+		}
+
+		string payload;
+		{
+			stringstream out;
+			response.serialize(out);
+			payload = out.str();
+		}
+
+		size_t length = payload.size();
+		mg_response_header_start(conn, code);
+		mg_response_header_add(conn, "Content-Length", std::to_string(length).c_str(), -1);
+
+		mg_response_header_send(conn);
+		if(length) {
+			mg_write(conn, payload.c_str(), length);
+		}
+
+		return code;
+	}
+ 
  }
 
  int log_message(const struct mg_connection *, const char *message) {

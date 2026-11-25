@@ -23,6 +23,8 @@
  #include <udjat/tools/singleton.h>
  #include <lib3270/session.h>
  #include <civetweb.h>
+ #include <ctime>
+ #include <udjat/tools/string.h>
 
  namespace pw3270d {
 
@@ -31,18 +33,30 @@
 		uuid_t uuid;
 		H3270 *tn3270 = nullptr;
 		mg_connection *connection = nullptr;
+		time_t activity = time(0);
 
-		static Udjat::Singleton::Container<Session> sessions;
+		class Container : public Udjat::Singleton::Container<Session> {
+		public:
+			Container() = default;
 
-		Session();
+			Session * find(const char *uuid) const noexcept override;
+
+		};
+
+		friend class Container;
+
+		static Container sessions;
 
 	public:
+		Session();
 		~Session();
 		
-		/// @brief Build a new TN3270 session with the configured host.
-		/// @return A new and unconnected session with the host.
-		static Session & factory();
+		/// @brief Get Session id
+		Udjat::String id() const;
  
+		bool operator==(const char *id) const;
+
+
 	};
 
  }

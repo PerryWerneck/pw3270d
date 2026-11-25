@@ -23,6 +23,7 @@
  #include <udjat/tools/singleton.h>
  #include <lib3270/session.h>
  #include <udjat/tools/configuration.h>
+ #include <udjat/tools/intl.h>
  #include <session.h>
  #include <string>
 
@@ -40,6 +41,42 @@
 		uuid_clear(uuid);
 		lib3270_session_free(tn3270);
 		sessions.getInstance().remove(this);
+	}
+
+	Udjat::String Session::id() const {
+		char str[UUID_STR_LEN];
+		uuid_unparse(uuid, str);
+		return str;
+	}
+
+	Session * Session::Container::find(const char *id) const noexcept {
+
+		uuid_t uuid;
+		
+		if(uuid_parse(id,uuid)) {
+			throw invalid_argument(id);
+		}
+
+		std::lock_guard<std::mutex> lock(guard);
+		for(const auto session : *this) {
+			if(!uuid_compare(session->uuid,uuid)) {
+				return session;
+			}
+		}
+
+		throw runtime_error(_("Cant find requested session"));
+	}
+
+	bool Session::operator==(const char *id) const {
+
+		uuid_t uuid;
+		
+		if(uuid_parse(id,uuid)) {
+			throw invalid_argument(id);
+		}
+
+		return uuid_compare(uuid,this->uuid) == 0;
+
 	}
 
  }

@@ -22,10 +22,13 @@
  #include <config.h>
  #include <udjat/defs.h>
  #include <application.h>
+ #include <session.h>
  #include <udjat/tools/logger.h>
  #include <udjat/tools/http/status.h>
+ #include <udjat/tools/http/statuscodes.h>
  #include <udjat/tools/http/method.h>
  #include <udjat/tools/http/exception.h>
+ #include <udjat/tools/response.h>
  #include <civetweb.h>
 
 // using namespace std;
@@ -40,14 +43,7 @@
 	// WS		/pw3270/ws/{uuid}		attach the live terminal
 	int Application::session_handler(struct mg_connection *conn, Application *app) {
 
-		return app->exec(conn,[](const struct mg_connection *conn) -> HTTP::StatusCode {
-
-			const struct mg_request_info *info = mg_get_request_info(conn);
-			if(!info || !info->request_method) {
-				throw HTTP::Exception{HTTP::BadRequest};
-			}
-
-			debug("Processing ",info->local_uri);
+		return app->exec(conn,[](struct mg_connection *conn,const struct mg_request_info *info) -> HTTP::StatusCode {
 
 			switch(HTTP::MethodFactory(info->request_method)) {
 
@@ -55,7 +51,14 @@
 				throw HTTP::Exception{HTTP::NotImplemented};
 
 			case HTTP::Post:	// /pw3270/session — create, return UUID
-				throw HTTP::Exception{HTTP::NotImplemented};
+				{
+					auto uuid = (new Session())->id();
+					Response response;
+					response["uuid"] = uuid;
+					Logger::String{info->remote_addr," created session ",uuid.c_str()}.trace();
+					return send(HTTP::Created,conn,response);
+				}
+				break;
 
 			case HTTP::Delete:	// /pw3270/session/{uuid} — destroy
 				throw HTTP::Exception{HTTP::NotImplemented};
