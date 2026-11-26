@@ -97,6 +97,7 @@ opentelemetry = dependency(
   'opentelemetry', 
   fallback: [ 'opentelemetry', 'opentelemetry' ]
 )
+app_conf.set('HAVE_OPENTELEMETRY', 1)
 
 deps = [
   dependency('json'),

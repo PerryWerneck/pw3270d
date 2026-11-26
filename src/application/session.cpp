@@ -32,9 +32,12 @@
 
  namespace pw3270d {
 
+	Session::Container Session::sessions;
+
 	Session::Session() : tn3270{lib3270_session_new(Config::Value<string>{"tn3270-session","model","5"}.c_str(),1)} {
 		uuid_generate(uuid);
 		sessions.getInstance().push_back(this);
+		lib3270_set_user_data(tn3270,this);
 	}
 
 	Session::~Session() {
@@ -64,7 +67,8 @@
 			}
 		}
 
-		throw runtime_error(_("Cant find requested session"));
+		return nullptr;
+
 	}
 
 	bool Session::operator==(const char *id) const {
@@ -77,6 +81,86 @@
 
 		return uuid_compare(uuid,this->uuid) == 0;
 
+	}
+
+	int Session::start(mg_connection *conn) {
+		const struct mg_request_info *request_info = mg_get_request_info(conn);
+
+		uuid_t uuid;
+		{
+			const char *ptr = strrchr(request_info->local_uri,'/');
+			if(!ptr) {
+				Logger::String{
+						request_info->remote_addr," ",
+						request_info->local_uri," invalid URL",
+				}.error();
+				return EINVAL;
+			}
+
+			if(uuid_parse(ptr+1,uuid)) {
+				Logger::String{
+						request_info->remote_addr," ",
+						request_info->local_uri," invalid ID",
+				}.error();
+				return EINVAL;
+			}
+		}
+
+		for(auto session : sessions) {
+
+			if(uuid_compare(uuid,session->uuid) == 0) {
+				if(session->conn) {
+					Logger::String{
+							request_info->remote_addr," ",
+							request_info->local_uri," Session is in use",
+					}.error();
+					return EBUSY;
+				}
+
+				session->conn = conn;
+				uuid_copy(session->uuid,uuid);
+
+				Logger::String{
+						request_info->remote_addr," ",
+						request_info->local_uri," Starting session",
+				}.info();
+
+				return 0;
+			}
+
+		}
+
+		Logger::String{
+				request_info->remote_addr," ",
+				request_info->local_uri," Cant find session",
+		}.error();
+
+		 return ENOENT; // 0 accepts the handshake, non-zero rejects it.
+
+	}
+
+	void Session::stop(mg_connection *conn) {
+		const struct mg_request_info *request_info = mg_get_request_info(conn);
+
+		for(auto session : sessions) {
+
+			if(session->conn == conn) {
+				session->conn = nullptr;
+				sessions.remove(session);
+				Logger::String{
+						request_info->remote_addr," ",
+						request_info->local_uri,
+						" Session ",session->id().c_str()," closed",
+				}.info();
+				return;
+			}
+
+		}
+
+		Logger::String{
+				request_info->remote_addr," ",
+				request_info->local_uri," Cant find session",
+		}.warning();
 	}
 
  }

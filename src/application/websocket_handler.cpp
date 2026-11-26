@@ -22,6 +22,7 @@
  #include <config.h>
  #include <udjat/defs.h>
  #include <application.h>
+ #include <session.h>
  #include <udjat/tools/logger.h>
  #include <civetweb.h>
  #include <string>
@@ -31,14 +32,17 @@
 
  namespace pw3270d {
 
-	int Application::ws_connect(const struct mg_connection *conn, Application *app) {
-		Logger::String{"A client has connected"}.trace();
-
-
-		 return 0; // 0 accepts the handshake, non-zero rejects it.
+	int Application::ws_connect(struct mg_connection *conn, Application *app) {
+		return Session::start(conn);
 	}
 
 	void Application::ws_ready(struct mg_connection *conn, Application *app) {
+
+		const struct mg_request_info *request_info = mg_get_request_info(conn);
+		Logger::String{
+				request_info->remote_addr," ",
+				request_info->local_uri," Client is ready",
+		}.info();
 
  		const char *hello = "connected";
     	mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, hello, strlen(hello));
@@ -54,9 +58,12 @@
 
 	}
 
-	void Application::ws_close(const struct mg_connection *conn, Application *app) {
-		Logger::String{"A client has disconnected"}.trace();
-		
+	void Application::ws_close(struct mg_connection *conn, Application *app) {
+		Session::stop(conn);
+		// const struct mg_request_info *request_info = mg_get_request_info(conn);
+		// Logger::String{
+		// 		request_info->remote_addr," ",
+		// 		request_info->local_uri," Client disconnected",
+		// }.info();	
 	}
-
 }

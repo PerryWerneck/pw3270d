@@ -32,7 +32,7 @@
 	private:
 		uuid_t uuid;
 		H3270 *tn3270 = nullptr;
-		mg_connection *connection = nullptr;
+		struct mg_connection *conn;
 		time_t activity = time(0);
 
 		class Container : public Udjat::Singleton::Container<Session> {
@@ -56,6 +56,8 @@
  
 		bool operator==(const char *id) const;
 
+		static int start(struct mg_connection *connection);
+		static void stop(struct mg_connection *connection);
 
 	};
 
