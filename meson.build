@@ -93,6 +93,11 @@ civetweb = dependency(
 )
 app_conf.set('HAVE_CIVETWEB', 1)
 
+opentelemetry = dependency(
+  'opentelemetry', 
+  fallback: [ 'opentelemetry', 'opentelemetry' ]
+)
+
 deps = [
   dependency('json'),
   dependency('glib-2.0'),
@@ -102,6 +107,7 @@ deps = [
   ),  
   libudjat,
   lib3270,
+  opentelemetry,
 ]
 
 #
