@@ -138,12 +138,12 @@
 		for(auto session : ses) {
 
 			if(session->conn == conn) {
-				session->conn = nullptr;
 				Logger::String{
 						request_info->remote_addr," ",
 						request_info->local_uri,
-						" Session ",session->id().c_str()," closed",
+						" Closing session",
 				}.info();
+				session->conn = nullptr;
 				delete session;
 				return;
 			}
