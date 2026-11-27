@@ -32,43 +32,29 @@
 
  namespace pw3270d {
 
-	Session::Container Session::sessions;
+	static Udjat::Singleton::Container<Session> & sessions() {
+		static Udjat::Singleton::Container<Session> instance;
+		return instance;
+	};
 
 	Session::Session() : tn3270{lib3270_session_new(Config::Value<string>{"tn3270-session","model","5"}.c_str(),1)} {
 		uuid_generate(uuid);
-		sessions.getInstance().push_back(this);
+		sessions().push_back(this);
 		lib3270_set_user_data(tn3270,this);
+		debug("Created session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}
 
 	Session::~Session() {
 		uuid_clear(uuid);
 		lib3270_session_free(tn3270);
-		sessions.getInstance().remove(this);
+		sessions().remove(this);
+		debug("Destroyed session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}
 
 	Udjat::String Session::id() const {
 		char str[UUID_STR_LEN];
 		uuid_unparse(uuid, str);
 		return str;
-	}
-
-	Session * Session::Container::find(const char *id) const noexcept {
-
-		uuid_t uuid;
-		
-		if(uuid_parse(id,uuid)) {
-			throw invalid_argument(id);
-		}
-
-		std::lock_guard<std::mutex> lock(guard);
-		for(const auto session : *this) {
-			if(!uuid_compare(session->uuid,uuid)) {
-				return session;
-			}
-		}
-
-		return nullptr;
-
 	}
 
 	bool Session::operator==(const char *id) const {
@@ -97,6 +83,8 @@
 				return EINVAL;
 			}
 
+			debug("Session id: '",ptr+1,"'");
+
 			if(uuid_parse(ptr+1,uuid)) {
 				Logger::String{
 						request_info->remote_addr," ",
@@ -106,7 +94,11 @@
 			}
 		}
 
-		for(auto session : sessions) {
+		debug("Session count: ",sessions().size());
+
+		for(auto session : sessions()) {
+
+			debug("Checking session '",session->id().c_str(),"'");
 
 			if(uuid_compare(uuid,session->uuid) == 0) {
 				if(session->conn) {
@@ -142,16 +134,17 @@
 	void Session::stop(mg_connection *conn) {
 		const struct mg_request_info *request_info = mg_get_request_info(conn);
 
-		for(auto session : sessions) {
+		auto &ses = sessions();
+		for(auto session : ses) {
 
 			if(session->conn == conn) {
 				session->conn = nullptr;
-				sessions.remove(session);
 				Logger::String{
 						request_info->remote_addr," ",
 						request_info->local_uri,
 						" Session ",session->id().c_str()," closed",
 				}.info();
+				delete session;
 				return;
 			}
 

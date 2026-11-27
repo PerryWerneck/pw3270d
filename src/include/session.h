@@ -32,20 +32,8 @@
 	private:
 		uuid_t uuid;
 		H3270 *tn3270 = nullptr;
-		struct mg_connection *conn;
+		struct mg_connection *conn = nullptr;
 		time_t activity = time(0);
-
-		class Container : public Udjat::Singleton::Container<Session> {
-		public:
-			Container() = default;
-
-			Session * find(const char *uuid) const noexcept override;
-
-		};
-
-		friend class Container;
-
-		static Container sessions;
 
 	public:
 		Session();
