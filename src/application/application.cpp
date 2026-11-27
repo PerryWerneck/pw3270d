@@ -33,6 +33,7 @@
  #include <udjat/tools/http/exception.h>
  #include <udjat/tools/response.h>
  #include <sstream>
+ #include <session.h>
 
  using namespace std;
  using namespace Udjat;
@@ -316,6 +317,45 @@
 
 			return code;
 		}
+
+	}
+
+	int Application::exec(struct mg_connection *conn, const std::function<void(Session &session, Response &response)> &callback) noexcept {
+
+		const struct mg_request_info *info = mg_get_request_info(conn);
+		
+		try {
+
+			Response response;
+			callback(Session::find(conn),response);
+
+			stringstream stream;
+			response.serialize(stream);
+
+			string text = stream.str();
+			mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, text.c_str(), text.size());
+
+		} catch(const std::exception &e) {
+
+			debug("--> Exception ");
+
+			HTTP::Status status{e,MimeType::json};
+			status.timestamp.expiration = 0;
+
+			Logger::String{
+				info->remote_addr," ",status.c_str()
+			}.error();
+
+			// Serialize error.
+			stringstream response;
+			status.serialize(response);
+
+			string text = response.str();
+			mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, text.c_str(), text.size());
+
+		}
+
+		return 1;
 
 	}
 

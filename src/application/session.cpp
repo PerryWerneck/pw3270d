@@ -22,6 +22,7 @@
  #include <uuid/uuid.h>
  #include <udjat/tools/singleton.h>
  #include <lib3270/session.h>
+ #include <lib3270/properties.h>
  #include <udjat/tools/configuration.h>
  #include <udjat/tools/intl.h>
  #include <session.h>
@@ -37,10 +38,11 @@
 		return instance;
 	};
 
-	Session::Session() : tn3270{lib3270_session_new(Config::Value<string>{"tn3270-session","model","5"}.c_str(),1)} {
+	Session::Session() : tn3270{lib3270_session_new(Config::Value<string>{"tn3270-session","model","2"}.c_str(),1)} {
 		uuid_generate(uuid);
 		sessions().push_back(this);
 		lib3270_set_user_data(tn3270,this);
+		lib3270_set_message_type(tn3270,LIB3270_CHARSET_HTML);
 		debug("Created session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}
 
@@ -67,6 +69,17 @@
 
 		return uuid_compare(uuid,this->uuid) == 0;
 
+	}
+
+	Session & Session::find(const struct mg_connection *conn) {
+		for(auto session : sessions()) {
+			if(session->conn == conn) {
+				session->activity = time(0);
+				return *session;
+			}
+
+		}
+		throw runtime_error(_("Unable to find an active session for this connection"));
 	}
 
 	int Session::start(mg_connection *conn) {

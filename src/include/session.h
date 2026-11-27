@@ -17,6 +17,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+ #pragma once 
+ 
  #include <config.h>
  #include <udjat/defs.h>
  #include <uuid/uuid.h>
@@ -35,6 +37,9 @@
 		struct mg_connection *conn = nullptr;
 		time_t activity = time(0);
 
+		// lib3270 callbacks
+		static void update_viewsize(H3270 *session, unsigned short rows, unsigned short cols);
+
 	public:
 		Session();
 		~Session();
@@ -44,8 +49,14 @@
  
 		bool operator==(const char *id) const;
 
+		static Session & find(const struct mg_connection *conn);
+
 		static int start(struct mg_connection *connection);
 		static void stop(struct mg_connection *connection);
+
+		inline H3270 * lib3270_session() const noexcept {
+			return tn3270;
+		}
 
 	};
 

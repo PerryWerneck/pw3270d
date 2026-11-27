@@ -27,8 +27,14 @@
  #include <civetweb.h>
  #include <string>
  #include <udjat/tools/configuration.h>
+ #include <sstream>
+ #include <udjat/tools/http/status.h>
+ #include <stdexcept>
+ #include <udjat/tools/response.h>
+ #include <lib3270/session.h>
 
  using namespace Udjat;
+ using namespace std;
 
  namespace pw3270d {
 
@@ -37,33 +43,33 @@
 	}
 
 	void Application::ws_ready(struct mg_connection *conn, Application *app) {
+		app->exec(conn,[](Session &session, Response &response){
 
-		const struct mg_request_info *request_info = mg_get_request_info(conn);
-		Logger::String{
-				request_info->remote_addr," ",
-				request_info->local_uri," Client is ready",
-		}.info();
+			auto tn3270 = session.lib3270_session();
+			response["width"] = lib3270_get_width(tn3270);
+			response["height"] = lib3270_get_height(tn3270);
+			response["message"] = lib3270_get_program_message_as_string(tn3270);
+			response["name"] = lib3270_get_termname(tn3270);
+			response["host"] = lib3270_get_url(tn3270);
 
- 		const char *hello = "connected";
-    	mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, hello, strlen(hello));
-
+		});
 	}
 
 	int Application::ws_data(struct mg_connection *conn, int bits, char *data, size_t len, Application *app){
 
-		if ((bits & 0x0F) == MG_WEBSOCKET_OPCODE_TEXT) {
-			mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, data, len); /* echo */
+		if ((bits & 0x0F) != MG_WEBSOCKET_OPCODE_TEXT) {
+			Logger::String{"Unexpected opcode '",((int) (bits & 0x0F)),"'"}.warning();
+			return 1;
 		}
-		return 1; /* 1 keeps the connection open, 0 closes it */
 
+		return app->exec(conn,[](Session &session, Response &response){
+
+			throw runtime_error("Incomplete");
+
+		});
 	}
 
 	void Application::ws_close(struct mg_connection *conn, Application *app) {
 		Session::stop(conn);
-		// const struct mg_request_info *request_info = mg_get_request_info(conn);
-		// Logger::String{
-		// 		request_info->remote_addr," ",
-		// 		request_info->local_uri," Client disconnected",
-		// }.info();	
 	}
 }

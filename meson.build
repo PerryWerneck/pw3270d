@@ -165,6 +165,7 @@ sources = [
   'src/application/application.cpp',
   'src/application/session.cpp',
   'src/application/session_handler.cpp',
+  'src/application/lib3270_glue.cpp',
   'src/application/websocket_handler.cpp',
   'src/application/static_handler.cpp',
 ]

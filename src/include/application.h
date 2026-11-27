@@ -17,6 +17,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+ #pragma once
+
  #include <config.h>
  #include <udjat/defs.h>
  #include <udjat/tools/systemservice.h>
@@ -24,6 +26,8 @@
  #include <functional>
  #include <udjat/tools/http/statuscodes.h>
  #include <glib.h>
+ #include <functional>
+ #include <session.h>
 
  namespace pw3270d {
 
@@ -56,6 +60,13 @@
 		/// @param callback The callback to handle the connection.
 		/// @return HTTP return code.
 		int exec(struct mg_connection *conn, const std::function<Udjat::HTTP::StatusCode(struct mg_connection *, const struct mg_request_info *)> &callback) noexcept;
+
+		/// @brief Execute function, handle exceptions, update response.
+		/// @return status for the connection.
+		/// @retval 1 keeps the connection open
+		/// @retval 0 closes the connection
+
+		int exec(struct mg_connection *conn, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept;
 
 	public:
 		Application(int argc, char **argv);
