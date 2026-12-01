@@ -105,7 +105,7 @@ app_conf.set('HAVE_OPENTELEMETRY', 1)
 
 deps = [
   dependency('json'),
-  dependency('glib-2.0'),
+  dependency('glibmm-2.68'),
   civetweb,
   dependency(
     'uuid', 

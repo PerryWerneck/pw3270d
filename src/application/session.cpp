@@ -27,6 +27,12 @@
  #include <udjat/tools/intl.h>
  #include <session.h>
  #include <string>
+ #include <sstream>
+ #include <udjat/tools/response.h>
+ #include <civetweb.h>
+ #include <glibmm.h>
+ #include <glibmm/main.h>
+ #include <lib3270/actions.h>
 
  using namespace Udjat;
  using namespace std;
@@ -184,6 +190,55 @@
 				request_info->remote_addr," ",
 				request_info->local_uri," Cant find session",
 		}.warning();
+	}
+
+	void Session::exec(const std::function<void(Udjat::Response &response)> &callback) noexcept {
+	
+		lock_guard<mutex> lock(guard);
+		stringstream stream;
+		activity = time(0);
+		
+		try {
+
+			Response response;
+			callback(response);
+			response.serialize(stream);
+
+		} catch(const std::exception &e) {
+
+			const struct mg_request_info *request_info = mg_get_request_info(conn);
+
+			Logger::String{
+				request_info->remote_addr," ",request_info->local_uri," ",e.what()
+			}.error();
+
+			HTTP::Status status{e,MimeType::json};
+			status.timestamp.expiration = 0;
+			status.serialize(stream);
+
+		}
+
+		string text = stream.str();
+
+		Glib::signal_idle().connect_once([this,text](){
+			mg_websocket_write(
+				conn, 
+				MG_WEBSOCKET_OPCODE_TEXT, 
+				text.c_str(), 
+				text.size()
+			);
+		});
+
+	}
+
+	void Session::ready() noexcept {
+
+		lock_guard<mutex> lock(guard);
+
+#ifdef DEBUG
+		lib3270_testpattern(tn3270);
+#endif // DEBUG
+
 	}
 
  }

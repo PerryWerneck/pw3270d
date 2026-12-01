@@ -32,9 +32,8 @@
  #include <stdexcept>
  #include <udjat/tools/response.h>
  #include <lib3270/session.h>
- #include <lib3270/actions.h>
  #include <udjat/tools/threadpool.h>
-
+ 
  using namespace Udjat;
  using namespace std;
 
@@ -54,7 +53,9 @@
 			response["name"] = lib3270_get_termname(tn3270);
 			response["host"] = lib3270_get_url(tn3270);
 
-			lib3270_testpattern(tn3270);
+			ThreadPool::getInstance().push([&session](){
+				session.ready();
+			});
 
 		});
 	}

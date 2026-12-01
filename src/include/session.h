@@ -27,11 +27,14 @@
  #include <civetweb.h>
  #include <ctime>
  #include <udjat/tools/string.h>
+ #include <mutex>
 
  namespace pw3270d {
 
 	class UDJAT_PRIVATE Session {
 	private:
+		std::mutex guard;
+
 		uuid_t uuid;
 		H3270 *tn3270 = nullptr;
 		struct mg_connection *conn = nullptr;
@@ -47,6 +50,7 @@
 		Session();
 		~Session();
 
+		void exec(const std::function<void(Udjat::Response &response)> &callback) noexcept;
 		void exec(const std::function<void(Session &session, H3270 *h3270, Udjat::Response &response)> &callback) noexcept;
 		
 		/// @brief Get Session id
@@ -58,6 +62,8 @@
 
 		static int start(struct mg_connection *connection);
 		static void stop(struct mg_connection *connection);
+
+		void ready() noexcept;
 
 		inline H3270 * lib3270_session() const noexcept {
 			return tn3270;
