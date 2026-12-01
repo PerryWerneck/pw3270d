@@ -4,7 +4,68 @@ class Session {
     this.uuid = null;
     this.error = null;
     this.socket = null;
+    this.row = 24;
+    this.col = 80;
+    this._resizeObserver = new ResizeObserver(() => {
+      this.set_metrics(this.row, this.col);
+    });
+    this._resizeObserver.observe(this.canvas);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => this.set_metrics(this.row, this.col));
+    }
     this.ready = this.create();
+  }
+
+  set_metrics(row, col) {
+    this.row = row;
+    this.col = col;
+
+    const canvas = this.canvas;
+    const cssWidth = canvas.clientWidth;
+    if (cssWidth < 1 || row < 1 || col < 1) {
+      return;
+    }
+
+    const ctx = canvas.getContext("2d");
+    const family = getComputedStyle(canvas).fontFamily || "monospace";
+    const probe = 100;
+    ctx.font = `${probe}px ${family}`;
+    const probeWidth = ctx.measureText("M".repeat(col)).width;
+    if (probeWidth < 1) {
+      return;
+    }
+
+    const fontSize = (cssWidth * probe) / probeWidth;
+    ctx.font = `${fontSize}px ${family}`;
+    const fontMetrics = ctx.measureText("M");
+    const ascent = fontMetrics.fontBoundingBoxAscent;
+    const descent = fontMetrics.fontBoundingBoxDescent;
+    const lineHeight =
+      Number.isFinite(ascent) && Number.isFinite(descent)
+        ? ascent + descent
+        : fontSize * 1.2;
+    const cssHeight = Math.ceil(lineHeight * row);
+    const fontKey = Math.round(fontSize * 1000);
+
+    if (
+      this._metricsWidth === cssWidth &&
+      this._metricsHeight === cssHeight &&
+      this._metricsFont === fontKey
+    ) {
+      return;
+    }
+
+    this._metricsWidth = cssWidth;
+    this._metricsHeight = cssHeight;
+    this._metricsFont = fontKey;
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.height = `${cssHeight}px`;
+    canvas.style.fontSize = `${fontSize}px`;
+    canvas.width = Math.max(1, Math.round(cssWidth * dpr));
+    canvas.height = Math.max(1, Math.round(cssHeight * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `${fontSize}px ${family}`;
   }
 
   async create() {
@@ -67,6 +128,40 @@ class Session {
     this.socket.addEventListener("error", (event) => {
       console.error("pw3270: websocket error", event);
     });
+    this.socket.addEventListener("message", (event) => this.onMessage(event));
+  }
+
+  onMessage(event) {
+    let payload;
+    try {
+      console.log("pw3270: websocket message", event.data);
+      payload = JSON.parse(event.data);
+    } catch (error) {
+      console.error("pw3270:", error);
+      return;
+    }
+
+    if (!payload || payload.status !== "success") {
+      const detail = Session.jsendDetail(payload);
+      this.error = new Error(detail || "websocket message failed");
+      console.error("pw3270:", this.error);
+      return;
+    }
+
+    const data = payload.data;
+    if (!data || typeof data !== "object") {
+      return;
+    }
+
+    if (data.event && data.event !== "ready") {
+      return;
+    }
+
+    const row = Number(data.rows ?? data.height);
+    const col = Number(data.cols ?? data.width);
+    if (row >= 1 && col >= 1) {
+      this.set_metrics(row, col);
+    }
   }
 
   static jsendDetail(payload) {

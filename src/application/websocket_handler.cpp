@@ -47,6 +47,9 @@
 		app->exec(conn,[](Session &session, Response &response){
 
 			auto tn3270 = session.lib3270_session();
+			response["event"] = "ready";
+			response["rows"] = lib3270_get_height(tn3270);
+			response["cols"] = lib3270_get_width(tn3270);
 			response["width"] = lib3270_get_width(tn3270);
 			response["height"] = lib3270_get_height(tn3270);
 			response["message"] = lib3270_get_program_message_as_string(tn3270);
