@@ -70,6 +70,10 @@ lib3270 = dependency(
     'product_domain=@0@'.format(project_domain),
   ]
 )
+app_conf.set(
+  'LIB3270_REVISION',
+  lib3270.get_variable(pkgconfig: 'rpq_revision', internal: 'rpq_revision')
+)
 
 libudjat = dependency(
   'libudjat',

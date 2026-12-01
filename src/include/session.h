@@ -37,12 +37,17 @@
 		struct mg_connection *conn = nullptr;
 		time_t activity = time(0);
 
+		static void exec(H3270 *h3270, const std::function<void(Session &session, H3270 *h3270, Udjat::Response &response)> &callback) noexcept;
+
 		// lib3270 callbacks
-		static void update_viewsize(H3270 *session, unsigned short rows, unsigned short cols);
+		static void update_viewsize(H3270 *h3270, unsigned short rows, unsigned short cols);
+		static void update_screen(H3270 *h3270, const LIB3270_SCREEN_CONTENTS *out);
 
 	public:
 		Session();
 		~Session();
+
+		void exec(const std::function<void(Session &session, H3270 *h3270, Udjat::Response &response)> &callback) noexcept;
 		
 		/// @brief Get Session id
 		Udjat::String id() const;

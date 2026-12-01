@@ -38,11 +38,28 @@
 		return instance;
 	};
 
-	Session::Session() : tn3270{lib3270_session_new(Config::Value<string>{"tn3270-session","model","2"}.c_str(),1)} {
+	Session::Session() {
+
+		tn3270 = lib3270_session_new(
+			Config::Value<string>{"tn3270-session","model","2"}.c_str(),
+			1,
+			"UTF-8",
+			Config::Value<string>{"tn3270-session","host-charset","bracket"}.c_str()
+		);
+
+		struct lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(struct lib3270_session_callbacks));
+		if(!cbk) {
+			throw runtime_error(_("Unable to get lib3270 session callbacks"));
+		}
+	
+		cbk->update_viewsize = Session::update_viewsize;
+		cbk->update_screen = Session::update_screen;
+
 		uuid_generate(uuid);
+
 		sessions().push_back(this);
 		lib3270_set_user_data(tn3270,this);
-		lib3270_set_message_type(tn3270,LIB3270_CHARSET_HTML);
+
 		debug("Created session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}
 
