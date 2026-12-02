@@ -34,6 +34,7 @@
  #include <glibmm/main.h>
  #include <lib3270/actions.h>
  #include <udjat/tools/threadpool.h>
+ #include <udjat/tools/logger.h>
 
  using namespace Udjat;
  using namespace std;
@@ -54,6 +55,14 @@
 			Config::Value<string>{"tn3270-session","host-charset","bracket"}.c_str()
 		);
 
+		lib3270_set_user_data(tn3270,this);
+
+		Config::Value<string> url{"tn3270-session","url",""};
+		if(!url.empty()) {
+			debug("Setting URL to '",url.c_str(),"'");
+			lib3270_set_url(tn3270,url.c_str());
+		}
+
 		struct lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(struct lib3270_session_callbacks));
 		if(!cbk) {
 			throw runtime_error(_("Unable to get lib3270 session callbacks"));
@@ -65,7 +74,6 @@
 		uuid_generate(uuid);
 
 		sessions().push_back(this);
-		lib3270_set_user_data(tn3270,this);
 
 		debug("Created session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}

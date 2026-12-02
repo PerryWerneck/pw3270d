@@ -23,6 +23,7 @@
  #include <udjat/defs.h>
  #include <udjat/tools/systemservice.h>
  #include <civetweb.h>
+ #include <openssl/ssl.h>
  #include <functional>
  #include <udjat/tools/http/statuscodes.h>
  #include <glib.h>
@@ -38,10 +39,15 @@
 			mg_context *ctx = nullptr;
 		} civetweb;
 
+		struct {
+			X509 *cert = NULL;
+			EVP_PKEY *pkey = NULL;
+		} ssl;
 
 		static Udjat::HTTP::StatusCode send(Udjat::HTTP::StatusCode code, struct mg_connection *conn, const Udjat::Response &response);
 
 		static int static_handler(struct mg_connection *conn, Application *app);
+		static int init_ssl(SSL_CTX *ctx, Application *app);
 
 		// Method	Path					Role
 		// POST		/pw3270/session			create, return UUID

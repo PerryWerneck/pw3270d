@@ -97,6 +97,9 @@ civetweb = dependency(
 )
 app_conf.set('HAVE_CIVETWEB', 1)
 
+openssl = dependency('openssl')
+app_conf.set('HAVE_OPENSSL', 1)
+
 opentelemetry = dependency(
   'opentelemetry', 
   fallback: [ 'opentelemetry', 'opentelemetry' ]
@@ -107,6 +110,7 @@ deps = [
   dependency('json'),
   dependency('glibmm-2.68'),
   civetweb,
+  openssl,
   dependency(
     'uuid', 
   ),  

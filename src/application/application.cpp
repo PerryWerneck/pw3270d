@@ -32,6 +32,7 @@
  #include <udjat/tools/http/status.h>
  #include <udjat/tools/http/exception.h>
  #include <udjat/tools/response.h>
+ #include <udjat/tools/memory.h>
  #include <sstream>
  #include <session.h>
 
@@ -48,7 +49,7 @@
 	// https://github.com/civetweb/civetweb/blob/master/docs/api/mg_init_library.md
 
 	{ "files",			MG_FEATURES_FILES,				true,	"This server is able to serve files."			},
-	{ "tls", 			MG_FEATURES_TLS,				false,	"Support for HTTPS is active."					},
+	{ "tls", 			MG_FEATURES_TLS,				true,	"Support for HTTPS is active."					},
 	{ "cgi", 			MG_FEATURES_CGI,				false,	"CGI scripts can be called by this webserver."	},
 	{ "ipv6", 			MG_FEATURES_IPV6,				true,	"Support IPv6 is active."	},
 	{ "lua",			MG_FEATURES_LUA,				false,	"Support for Lua scripts and Lua server pages is active."	},
@@ -68,7 +69,6 @@
  
  static int log_message(const struct mg_connection *conn, const char *message);
  static int http_error(struct mg_connection *conn, int code, const char *message) noexcept;
- static int init_ssl(void *ssl_ctx, void *user_data);
 
  namespace pw3270d {
 	
@@ -116,7 +116,7 @@
 			callbacks.http_error = http_error;
 
 			if(enabled_features & MG_FEATURES_TLS) {
-				callbacks.init_ssl = init_ssl;
+				callbacks.init_ssl = (int (*)(void *, void *)) init_ssl;
 			}
 
 			Config::Value<string> listening_ports{
@@ -196,6 +196,16 @@
 				".*|*.bak|*~"
 			};
 
+			Config::Value<string> ssl_cert_file{
+				"civetweb",
+				"ssl-cert-file",
+#ifdef DEBUG
+				"./certs/server.pem"
+#else
+				DataDir{"certs/server.pem"}.c_str()
+#endif
+			};
+
 			const char *options[] = {
 				"listening_ports",listening_ports.c_str(),
 				"request_timeout_ms",request_timeout_ms.c_str(),
@@ -206,6 +216,7 @@
 				"static_file_max_age", static_file_max_age.c_str(),
 				"static_file_cache_control", static_file_cache_control.c_str(),
 				"hide_files_patterns", hide_files_patterns.c_str(),
+				"ssl_certificate", ssl_cert_file.c_str(),
 				NULL
 			};
 
@@ -255,6 +266,14 @@
 		}
 
 		mg_exit_library();
+
+		if(ssl.cert) {
+			X509_free(ssl.cert);
+		}
+
+		if(ssl.pkey) {
+			EVP_PKEY_free(ssl.pkey);
+		}
 
 	}
 
@@ -388,7 +407,72 @@
 
 		return code;
 	}
- 
+
+	int Application::init_ssl(SSL_CTX *ctx, Application *app) {
+
+		Config::Value<string> cert_file{
+			"civetweb",
+			"ssl-cert-file",
+#ifdef DEBUG
+			"./certs/server.pem"
+#else
+			DataDir{"certs/server.pem"}.c_str()
+#endif
+		};
+
+		if(access(cert_file.c_str(), R_OK) != 0) {
+			Logger::String{"SSL certificate file '",cert_file.c_str(),"' is not readable"}.error("civetweb");
+			return -1;
+		}
+		
+		Config::Value<string> key_file{
+			"civetweb",
+			"ssl-key-file",
+#ifdef DEBUG
+				"./certs/server.key"
+#else
+				DataDir{"certs/server.key"}.c_str()
+#endif
+		};
+
+		if(access(key_file.c_str(), R_OK) != 0) {
+			Logger::String{"SSL key file '",key_file.c_str(),"' is not readable"}.error("civetweb");
+			return -1;
+		}
+
+		auto cert_bio = make_handle<BIO>(BIO_new_file(cert_file.c_str(), "r"), BIO_free);
+		if(!cert_bio) {
+			Logger::String{"Failed to open SSL certificate file '",cert_file.c_str(),"'"}.error("civetweb");
+			return -1;
+		}
+
+		auto key_bio = make_handle<BIO>(BIO_new_file(key_file.c_str(), "r"), BIO_free);
+		if(!key_bio) {
+			Logger::String{"Failed to open SSL key file '",key_file.c_str(),"'"}.error("civetweb");
+			return -1;
+		}
+
+		app->ssl.cert = PEM_read_bio_X509(cert_bio.get(), NULL, NULL, NULL);
+		if(!app->ssl.cert || SSL_CTX_use_certificate(ctx, app->ssl.cert) != 1) {
+			Logger::String{"Failed to load SSL certificate from file '",cert_file.c_str(),"'"}.error("civetweb");
+			return -1;
+		}
+
+		app->ssl.pkey = PEM_read_bio_PrivateKey(key_bio.get(), NULL, NULL, NULL);
+		if(!app->ssl.pkey || SSL_CTX_use_PrivateKey(ctx, app->ssl.pkey) != 1) {
+			Logger::String{"Failed to load SSL private key from file '",key_file.c_str(),"'"}.error("civetweb");
+			return -1;
+		}
+
+		if (SSL_CTX_check_private_key(ctx) != 1) {
+			Logger::String{"SSL private key does not match certificate."}.error("civetweb");
+			return -1;
+		}
+
+		return 1;
+
+	}
+
  }
 
  int log_message(const struct mg_connection *, const char *message) {
@@ -406,54 +490,3 @@
 	return 1;
  }
 
- int init_ssl(void *ssl_ctx, void *user_data) {
-
-	int status = -1;
-
-	// 	SSL_CTX *ctx = (SSL_CTX *)ssl_ctx;
-	// 	BIO *cert_bio = NULL;
-	// 	BIO *key_bio = NULL;
-	// 	X509 *cert = NULL;
-	// 	EVP_PKEY *pkey = NULL;
-
-	// 	/* 1. Load the certificate from memory */
-	// 	cert_bio = BIO_new_mem_buf(SERVER_CERT_PEM, -1);
-	// 	if (!cert_bio) goto cleanup;
-
-	// 	cert = PEM_read_bio_X509(cert_bio, NULL, NULL, NULL);
-	// 	if (!cert || SSL_CTX_use_certificate(ctx, cert) != 1) {
-	// 		fprintf(stderr, "Failed to load SSL certificate from memory.\n");
-	// 		goto cleanup;
-	// 	}
-
-	// 	/* 2. Load the private key from memory */
-	// 	key_bio = BIO_new_mem_buf(SERVER_KEY_PEM, -1);
-	// 	if (!key_bio) goto cleanup;
-
-	// 	pkey = PEM_read_bio_PrivateKey(key_bio, NULL, NULL, NULL);
-	// 	if (!pkey || SSL_CTX_use_PrivateKey(ctx, pkey) != 1) {
-	// 		fprintf(stderr, "Failed to load SSL private key from memory.\n");
-	// 		goto cleanup;
-	// 	}
-
-	// 	/* 3. Verify that the private key matches the certificate */
-	// 	if (SSL_CTX_check_private_key(ctx) != 1) {
-	// 		fprintf(stderr, "SSL private key does not match certificate.\n");
-	// 		goto cleanup;
-	// 	}
-
-	// 	/* Return 1 to tell CivetWeb that certificate setup is complete */
-	// 	status = 1;
-
-	// cleanup:
-	// 	if (cert) X509_free(cert);
-	// 	if (pkey) EVP_PKEY_free(pkey);
-	// 	if (cert_bio) BIO_free(cert_bio);
-	// 	if (key_bio) BIO_free(key_bio);
-	
-	return status;
-	
- }
-
-
- 
