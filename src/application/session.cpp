@@ -192,6 +192,21 @@
 		}.warning();
 	}
 
+	void Session::exec(H3270 *h3270, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept {
+		Session *session = static_cast<Session *>(lib3270_get_user_data(h3270));
+		if(session && session->conn) {
+			session->exec(callback);
+			return;
+		}
+	}
+
+	void Session::exec(H3270 *h3270, const std::function<void(Udjat::Response &response)> &callback) noexcept {
+		Session *session = static_cast<Session *>(lib3270_get_user_data(h3270));
+		if(session && session->conn) {
+			session->exec(callback);
+		}
+	}
+
 	void Session::exec(const std::function<void(Udjat::Response &response)> &callback) noexcept {
 	
 		lock_guard<mutex> lock(guard);
@@ -210,6 +225,44 @@
 
 			Logger::String{
 				request_info->remote_addr," ",request_info->local_uri," ",e.what()
+			}.error();
+
+			HTTP::Status status{e,MimeType::json};
+			status.timestamp.expiration = 0;
+			status.serialize(stream);
+
+		}
+
+		string text = stream.str();
+
+		Glib::signal_idle().connect_once([this,text](){
+			mg_websocket_write(
+				conn, 
+				MG_WEBSOCKET_OPCODE_TEXT, 
+				text.c_str(), 
+				text.size()
+			);
+		});
+
+	}
+
+	void Session::exec(const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept {
+	
+		stringstream stream;
+		activity = time(0);
+		
+		try {
+
+			Response response;
+			callback(*this, response);
+			response.serialize(stream);
+
+		} catch(const std::exception &e) {
+
+			const struct mg_request_info *request_info = mg_get_request_info(conn);
+
+			Logger::String{
+				request_info->remote_addr," ",request_info->local_uri," Exception: ",e.what()
 			}.error();
 
 			HTTP::Status status{e,MimeType::json};

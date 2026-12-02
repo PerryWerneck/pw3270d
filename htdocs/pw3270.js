@@ -1,6 +1,7 @@
 class Session {
   constructor(canvas) {
     this.canvas = canvas;
+    this.message = document.getElementById("message");
     this.uuid = null;
     this.error = null;
     this.socket = null;
@@ -153,15 +154,21 @@ class Session {
       return;
     }
 
-    if (data.event && data.event !== "ready") {
+    if(!data.event) {
       return;
     }
 
-    const row = Number(data.rows ?? data.height);
-    const col = Number(data.cols ?? data.width);
-    if (row >= 1 && col >= 1) {
-      this.set_metrics(row, col);
+    switch (data.event) {
+      case "ready":
+        this.set_metrics(Number(data.rows), Number(data.cols));
+        if (this.message) {
+          this.message.textContent = data.message ?? "";
+        }
+        break;
+      default:
+        console.warn("pw3270: unknown event", data.event);
     }
+
   }
 
   static jsendDetail(payload) {

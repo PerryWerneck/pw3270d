@@ -2,3 +2,8 @@ canvas {
   width: 100%;
   font-family: "Roboto Mono", monospace;
 }
+
+#message {
+  display: block;
+  font-family: "Roboto Mono", monospace;
+}

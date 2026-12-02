@@ -50,8 +50,6 @@
 			response["event"] = "ready";
 			response["rows"] = lib3270_get_height(tn3270);
 			response["cols"] = lib3270_get_width(tn3270);
-			response["width"] = lib3270_get_width(tn3270);
-			response["height"] = lib3270_get_height(tn3270);
 			response["message"] = lib3270_get_program_message_as_string(tn3270);
 			response["name"] = lib3270_get_termname(tn3270);
 			response["host"] = lib3270_get_url(tn3270);
@@ -65,14 +63,36 @@
 
 	int Application::ws_data(struct mg_connection *conn, int bits, char *data, size_t len, Application *app){
 
-		if ((bits & 0x0F) != MG_WEBSOCKET_OPCODE_TEXT) {
-			Logger::String{"Unexpected opcode '",((int) (bits & 0x0F)),"'"}.warning();
-			return 1;
-		}
+		return app->exec(conn,[bits,data,len](Session &session, Response &response){
 
-		return app->exec(conn,[](Session &session, Response &response){
+			switch(bits & 0x0F) {
+				case MG_WEBSOCKET_OPCODE_CONTINUATION:
+					break;
 
-			throw runtime_error("Incomplete");
+				case MG_WEBSOCKET_OPCODE_TEXT:
+					{
+						std::string str{data,len};
+						debug("Websocket data: ",str);
+					}
+					break;
+
+				case MG_WEBSOCKET_OPCODE_BINARY:
+					break;
+
+				case MG_WEBSOCKET_OPCODE_CONNECTION_CLOSE:
+					break;
+
+				case MG_WEBSOCKET_OPCODE_PING:
+					break;
+
+				case MG_WEBSOCKET_OPCODE_PONG:
+					break;
+ 
+				default:
+					Logger::String{"Unexpected opcode '",((int) (bits & 0x0F)),"'"}.warning();
+					return 1;
+			}
+			return 0;
 
 		});
 	}
