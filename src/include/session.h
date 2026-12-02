@@ -33,7 +33,7 @@
 
 	class UDJAT_PRIVATE Session {
 	private:
-		std::mutex guard;
+		std::recursive_mutex guard;
 
 		uuid_t uuid;
 		H3270 *tn3270 = nullptr;
@@ -46,6 +46,8 @@
 		// lib3270 callbacks
 		static void update_viewsize(H3270 *h3270, unsigned short rows, unsigned short cols);
 		static void update_screen(H3270 *h3270, const LIB3270_SCREEN_CONTENTS *out);
+
+		void send(const std::string &text) noexcept;
 
 	public:
 		Session();

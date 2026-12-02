@@ -33,6 +33,7 @@
  #include <glibmm.h>
  #include <glibmm/main.h>
  #include <lib3270/actions.h>
+ #include <udjat/tools/threadpool.h>
 
  using namespace Udjat;
  using namespace std;
@@ -209,10 +210,10 @@
 
 	void Session::exec(const std::function<void(Udjat::Response &response)> &callback) noexcept {
 	
-		lock_guard<mutex> lock(guard);
-		stringstream stream;
 		activity = time(0);
-		
+		stringstream stream;
+
+		lock_guard<recursive_mutex> lock(guard);
 		try {
 
 			Response response;
@@ -233,16 +234,7 @@
 
 		}
 
-		string text = stream.str();
-
-		Glib::signal_idle().connect_once([this,text](){
-			mg_websocket_write(
-				conn, 
-				MG_WEBSOCKET_OPCODE_TEXT, 
-				text.c_str(), 
-				text.size()
-			);
-		});
+		send(stream.str());
 
 	}
 
@@ -250,7 +242,8 @@
 	
 		stringstream stream;
 		activity = time(0);
-		
+			
+		lock_guard<recursive_mutex> lock(guard);
 		try {
 
 			Response response;
@@ -271,22 +264,32 @@
 
 		}
 
-		string text = stream.str();
+		send(stream.str());
 
-		Glib::signal_idle().connect_once([this,text](){
-			mg_websocket_write(
+	}
+
+	void Session::send(const std::string &text) noexcept {
+
+		ThreadPool::getInstance().push([this,text](){
+
+			debug("Sending ",text.size()," bytes to session ",id().c_str());
+			lock_guard<recursive_mutex> lock(guard);
+			auto rc = mg_websocket_write(
 				conn, 
 				MG_WEBSOCKET_OPCODE_TEXT, 
 				text.c_str(), 
 				text.size()
 			);
+
+			// FIX-ME: Handle return code on rc.
+
 		});
 
 	}
 
 	void Session::ready() noexcept {
 
-		lock_guard<mutex> lock(guard);
+		lock_guard<recursive_mutex> lock(guard);
 
 #ifdef DEBUG
 		lib3270_testpattern(tn3270);
