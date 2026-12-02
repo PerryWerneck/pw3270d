@@ -70,6 +70,7 @@
 	
 		cbk->update_viewsize = Session::update_viewsize;
 		cbk->update_screen = Session::update_screen;
+		cbk->check_policy = Session::check_policy;
 
 		uuid_generate(uuid);
 

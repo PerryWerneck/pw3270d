@@ -49,7 +49,7 @@
 	// https://github.com/civetweb/civetweb/blob/master/docs/api/mg_init_library.md
 
 	{ "files",			MG_FEATURES_FILES,				true,	"This server is able to serve files."			},
-	{ "tls", 			MG_FEATURES_TLS,				true,	"Support for HTTPS is active."					},
+	{ "tls", 			MG_FEATURES_TLS,				false,	"Support for HTTPS is active."					},
 	{ "cgi", 			MG_FEATURES_CGI,				false,	"CGI scripts can be called by this webserver."	},
 	{ "ipv6", 			MG_FEATURES_IPV6,				true,	"Support IPv6 is active."	},
 	{ "lua",			MG_FEATURES_LUA,				false,	"Support for Lua scripts and Lua server pages is active."	},
@@ -73,8 +73,6 @@
  namespace pw3270d {
 	
 	Application::Application(int argc, char **argv) : Udjat::SystemService(argc,argv) {
-
-		Logger::redirect();
 
 		// Setup civetweb
 		g_main_context_get_thread_default();
@@ -140,16 +138,12 @@
 			Config::Value<string> document_root{
 				"civetweb",
 				"document-root",
-				""
-			};
-
-			if(document_root.empty()) {
 #ifdef DEBUG
-				document_root.assign("./htdocs");
+				"./htdocs"
 #else
-				document_root.assign(DataDir{"htdocs"});
+				DataDir{"htdocs"}.c_str()
 #endif
-			}
+			};
 
 			// Resolve real path for document_root
 			{
@@ -278,7 +272,7 @@
 	}
 
 	int Application::start() {
-
+		Logger::redirect();
 		return super::start();
 	}
 
@@ -341,18 +335,13 @@
 
 	int Application::exec(struct mg_connection *conn, const std::function<void(Session &session, Response &response)> &callback) noexcept {
 
-		const struct mg_request_info *info = mg_get_request_info(conn);
-		
+		stringstream stream;
+
 		try {
 
 			Response response;
 			callback(Session::find(conn),response);
-
-			stringstream stream;
 			response.serialize(stream);
-
-			string text = stream.str();
-			mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, text.c_str(), text.size());
 
 		} catch(const std::exception &e) {
 
@@ -362,18 +351,17 @@
 			status.timestamp.expiration = 0;
 
 			Logger::String{
-				info->remote_addr," ",status.c_str()
+				mg_get_request_info(conn)->remote_addr," ",status.c_str()
 			}.error();
 
 			// Serialize error.
-			stringstream response;
-			status.serialize(response);
-
-			string text = response.str();
-			mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, text.c_str(), text.size());
+			status.serialize(stream);
 
 		}
 
+		string text = stream.str();
+		mg_websocket_write(conn, MG_WEBSOCKET_OPCODE_TEXT, text.c_str(), text.size());
+		
 		return 1;
 
 	}
@@ -481,11 +469,9 @@
  }
 
  int http_error(struct mg_connection *conn, int code, const char *errmsg) noexcept {
-
 	const struct mg_request_info *req_info = mg_get_request_info(conn);
 	const char *client_ip = (req_info != NULL) ? req_info->remote_addr : "unknown";
 	const char *message = (errmsg != NULL) ? errmsg : "No message provided";
-
 	Logger::String{client_ip," ",req_info->request_uri," ",message}.error("civetweb");
 	return 1;
  }

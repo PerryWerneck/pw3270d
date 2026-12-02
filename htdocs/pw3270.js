@@ -5,25 +5,27 @@ class Session {
     this.uuid = null;
     this.error = null;
     this.socket = null;
-    this.row = 24;
-    this.col = 80;
+    this.rows = 24;
+    this.cols = 80;
+    this.fontWidth = 0;
+    this.fontHeight = 0;
     this._resizeObserver = new ResizeObserver(() => {
-      this.set_metrics(this.row, this.col);
+      this.set_metrics(this.rows, this.cols);
     });
     this._resizeObserver.observe(this.canvas);
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => this.set_metrics(this.row, this.col));
+      document.fonts.ready.then(() => this.set_metrics(this.rows, this.cols));
     }
     this.ready = this.create();
   }
 
-  set_metrics(row, col) {
-    this.row = row;
-    this.col = col;
+  set_metrics(rows, cols) {
+    this.rows = rows;
+    this.cols = cols;
 
     const canvas = this.canvas;
     const cssWidth = canvas.clientWidth;
-    if (cssWidth < 1 || row < 1 || col < 1) {
+    if (cssWidth < 1 || rows < 1 || cols < 1) {
       return;
     }
 
@@ -31,7 +33,7 @@ class Session {
     const family = getComputedStyle(canvas).fontFamily || "monospace";
     const probe = 100;
     ctx.font = `${probe}px ${family}`;
-    const probeWidth = ctx.measureText("M".repeat(col)).width;
+    const probeWidth = ctx.measureText("M".repeat(cols)).width;
     if (probeWidth < 1) {
       return;
     }
@@ -45,7 +47,9 @@ class Session {
       Number.isFinite(ascent) && Number.isFinite(descent)
         ? ascent + descent
         : fontSize * 1.2;
-    const cssHeight = Math.ceil(lineHeight * row);
+    this.fontWidth = fontMetrics.width;
+    this.fontHeight = lineHeight;
+    const cssHeight = Math.ceil(lineHeight * rows);
     const fontKey = Math.round(fontSize * 1000);
 
     if (
@@ -67,6 +71,27 @@ class Session {
     canvas.height = Math.max(1, Math.round(cssHeight * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = `${fontSize}px ${family}`;
+  }
+
+  screen_update({ row, col, char }) {
+    if (this.fontWidth < 1 || this.fontHeight < 1) {
+      return;
+    }
+
+    const x = col * this.fontWidth;
+    const y = row * this.fontHeight;
+    const text = char == null ? "" : String(char);
+    const canvas = this.canvas;
+    const ctx = canvas.getContext("2d");
+    const family = getComputedStyle(canvas).fontFamily || "monospace";
+    const fontSize = canvas.style.fontSize || getComputedStyle(canvas).fontSize || "16px";
+    ctx.font = `${fontSize} ${family}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.clearRect(x, y, Math.max(text.length, 1) * this.fontWidth, this.fontHeight);
+    if (text) {
+      ctx.fillText(text, x, y);
+    }
   }
 
   async create() {
@@ -164,6 +189,9 @@ class Session {
         if (this.message) {
           this.message.textContent = data.message ?? "";
         }
+        break;
+      case "screen_update":
+        this.screen_update(data);
         break;
       default:
         console.warn("pw3270: unknown event", data.event);

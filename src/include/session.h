@@ -46,6 +46,7 @@
 		// lib3270 callbacks
 		static void update_viewsize(H3270 *h3270, unsigned short rows, unsigned short cols);
 		static void update_screen(H3270 *h3270, const LIB3270_SCREEN_CONTENTS *out);
+		static int check_policy(H3270 *h3270, const char *name, int default_value);
 
 		void send(const std::string &text) noexcept;
 
