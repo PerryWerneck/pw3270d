@@ -22,6 +22,8 @@
  #include <uuid/uuid.h>
  #include <udjat/tools/singleton.h>
  #include <lib3270/session.h>
+ #include <lib3270/callbacks.h>
+ #include <lib3270/screen.h>
  #include <lib3270/properties.h>
  #include <udjat/tools/configuration.h>
  #include <udjat/tools/intl.h>
@@ -55,7 +57,7 @@
 			Config::Value<string>{"tn3270-session","host-charset","bracket"}.c_str()
 		);
 
-		lib3270_set_user_data(tn3270,this);
+		lib3270_session_set_userdata(tn3270,this);
 
 		Config::Value<string> url{"tn3270-session","url",""};
 		if(!url.empty()) {
@@ -63,11 +65,15 @@
 			lib3270_set_url(tn3270,url.c_str());
 		}
 
-		struct lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(struct lib3270_session_callbacks));
+		lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(lib3270_session_callbacks));
 		if(!cbk) {
 			throw runtime_error(_("Unable to get lib3270 session callbacks"));
 		}
 	
+#ifdef DEBUG
+		lib3270_screen_testpattern(tn3270);
+#endif // DEBUG
+
 		cbk->update_viewsize = Session::update_viewsize;
 		cbk->update_screen = Session::update_screen;
 		cbk->check_policy = Session::check_policy;
@@ -179,12 +185,14 @@
 	}
 
 	void Session::stop(mg_connection *conn) {
+
 		const struct mg_request_info *request_info = mg_get_request_info(conn);
 
 		auto &ses = sessions();
 		for(auto session : ses) {
 
 			if(session->conn == conn) {
+				lock_guard<recursive_mutex> lock(session->guard);
 				Logger::String{
 						request_info->remote_addr," ",
 						request_info->local_uri,
@@ -204,7 +212,7 @@
 	}
 
 	void Session::exec(H3270 *h3270, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept {
-		Session *session = static_cast<Session *>(lib3270_get_user_data(h3270));
+		Session *session = static_cast<Session *>(lib3270_session_get_userdata(h3270));
 		if(session && session->conn) {
 			session->exec(callback);
 			return;
@@ -212,7 +220,7 @@
 	}
 
 	void Session::exec(H3270 *h3270, const std::function<void(Udjat::Response &response)> &callback) noexcept {
-		Session *session = static_cast<Session *>(lib3270_get_user_data(h3270));
+		Session *session = static_cast<Session *>(lib3270_session_get_userdata(h3270));
 		if(session && session->conn) {
 			session->exec(callback);
 		}
@@ -300,10 +308,6 @@
 	void Session::ready() noexcept {
 
 		lock_guard<recursive_mutex> lock(guard);
-
-#ifdef DEBUG
-		lib3270_testpattern(tn3270);
-#endif // DEBUG
 
 	}
 

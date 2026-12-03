@@ -100,11 +100,11 @@ app_conf.set('HAVE_CIVETWEB', 1)
 openssl = dependency('openssl')
 app_conf.set('HAVE_OPENSSL', 1)
 
-opentelemetry = dependency(
-  'opentelemetry', 
-  fallback: [ 'opentelemetry', 'opentelemetry' ]
-)
-app_conf.set('HAVE_OPENTELEMETRY', 1)
+# opentelemetry = dependency(
+#   'opentelemetry', 
+#   fallback: [ 'opentelemetry', 'opentelemetry' ]
+# )
+# app_conf.set('HAVE_OPENTELEMETRY', 1)
 
 deps = [
   dependency('json'),
@@ -116,7 +116,12 @@ deps = [
   ),  
   libudjat,
   lib3270,
-  opentelemetry,
+#  opentelemetry,opentelemetry = dependency(
+#   'opentelemetry', 
+#   fallback: [ 'opentelemetry', 'opentelemetry' ]
+# )
+# app_conf.set('HAVE_OPENTELEMETRY', 1)
+
 ]
 
 #
@@ -173,6 +178,7 @@ sources = [
   'src/application/application.cpp',
   'src/application/session.cpp',
   'src/application/session_handler.cpp',
+  'src/application/session_process.cpp',
   'src/application/lib3270_glue.cpp',
   'src/application/websocket_handler.cpp',
   'src/application/static_handler.cpp',
