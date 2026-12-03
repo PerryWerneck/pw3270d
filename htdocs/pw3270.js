@@ -9,8 +9,17 @@ class Session {
     this.cols = 80;
     this.fontWidth = 0;
     this.fontHeight = 0;
+    this.cursor_row = 0;
+    this.cursor_col = 0;
+    this.cursor_height = 3;
+    this.cursor_visible = true;
+    this._cursorOn = true;
+    this._cursorPainted = null;
+    this._glyphs = new Map();
+    this._cursorTimer = setInterval(() => this._blink_cursor(), 500);
     this._resizeObserver = new ResizeObserver(() => {
       this.set_metrics(this.rows, this.cols);
+      this._post_display();
     });
     this._resizeObserver.observe(this.canvas);
     if (document.fonts && document.fonts.ready) {
@@ -71,16 +80,28 @@ class Session {
     canvas.height = Math.max(1, Math.round(cssHeight * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = `${fontSize}px ${family}`;
+    this._cursorPainted = null;
+    if (this.cursor_visible && this._cursorOn) {
+      this._show_cursor();
+    }
   }
 
-  screen_update({ row, col, char }) {
-    if (this.fontWidth < 1 || this.fontHeight < 1) {
+  _post_display() {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    if (!this._metricsWidth || !this._metricsHeight) {
       return;
     }
 
-    const x = col * this.fontWidth;
-    const y = row * this.fontHeight;
-    const text = char == null ? "" : String(char);
+    this.socket.send(JSON.stringify({
+      event: "display",
+      rows: this.rows,
+      cols: this.cols
+    }));
+  }
+
+  _context() {
     const canvas = this.canvas;
     const ctx = canvas.getContext("2d");
     const family = getComputedStyle(canvas).fontFamily || "monospace";
@@ -88,9 +109,83 @@ class Session {
     ctx.font = `${fontSize} ${family}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
+    ctx.fillStyle = getComputedStyle(canvas).color || "#000";
+    return ctx;
+  }
+
+  _glyph_key(row, col) {
+    return `${row},${col}`;
+  }
+
+  _draw_glyph(row, col, text) {
+    const x = col * this.fontWidth;
+    const y = row * this.fontHeight;
+    const ctx = this._context();
     ctx.clearRect(x, y, Math.max(text.length, 1) * this.fontWidth, this.fontHeight);
     if (text) {
       ctx.fillText(text, x, y);
+    }
+  }
+
+  _show_cursor() {
+    if (!this.cursor_visible || !this._cursorOn || this.fontWidth < 1 || this.fontHeight < 1) {
+      return;
+    }
+
+    const height = Math.min(this.cursor_height, this.fontHeight);
+    if (height < 1) {
+      return;
+    }
+
+    const x = this.cursor_col * this.fontWidth;
+    const y = this.cursor_row * this.fontHeight + this.fontHeight - height;
+    this._context().fillRect(x, y, this.fontWidth, height);
+    this._cursorPainted = { row: this.cursor_row, col: this.cursor_col };
+  }
+
+  _hide_cursor() {
+    if (!this._cursorPainted) {
+      return;
+    }
+
+    const { row, col } = this._cursorPainted;
+    this._cursorPainted = null;
+    this._draw_glyph(row, col, this._glyphs.get(this._glyph_key(row, col)) ?? "");
+  }
+
+  _blink_cursor() {
+    this._cursorOn = !this._cursorOn;
+    if (this._cursorOn && this.cursor_visible) {
+      this._show_cursor();
+    } else {
+      this._hide_cursor();
+    }
+  }
+
+  screen_update({ row, col, char }) {
+    if (this.fontWidth < 1 || this.fontHeight < 1) {
+      return;
+    }
+
+    const text = char == null ? "" : String(char);
+    const length = Math.max(text.length, 1);
+    for (let offset = 0; offset < length; offset++) {
+      this._glyphs.set(this._glyph_key(row, col + offset), text[offset] ?? "");
+    }
+
+    const painted = this._cursorPainted;
+    this._draw_glyph(row, col, text);
+    if (painted && painted.row === row && painted.col >= col && painted.col < col + length) {
+      this._cursorPainted = null;
+    }
+    if (
+      this.cursor_visible &&
+      this._cursorOn &&
+      this.cursor_row === row &&
+      this.cursor_col >= col &&
+      this.cursor_col < col + length
+    ) {
+      this._show_cursor();
     }
   }
 
@@ -151,6 +246,7 @@ class Session {
 
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     this.socket = new WebSocket(`${protocol}//${location.host}/pw3270/ws/${this.uuid}`);
+    this.socket.addEventListener("open", () => this._post_display());
     this.socket.addEventListener("error", (event) => {
       console.error("pw3270: websocket error", event);
     });

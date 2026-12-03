@@ -33,6 +33,9 @@
  #include <udjat/tools/response.h>
  #include <lib3270/session.h>
  #include <udjat/tools/threadpool.h>
+ #include <json.h>
+ #include <udjat/tools/memory.h>
+ #include <udjat/tools/intl.h>
  
  using namespace Udjat;
  using namespace std;
@@ -61,6 +64,55 @@
 		});
 	}
 
+	static void json_to_variant(Udjat::Variant &variant, std::shared_ptr<json_object> obj) {
+		if(!obj) {
+			return;
+		}
+		enum json_type type = json_object_get_type(obj.get());
+		switch(type) {
+			case json_type_null:
+				variant.clear(Udjat::Variant{Udjat::Variant::Undefined});
+				break;
+
+			case json_type_boolean:
+				variant = (json_object_get_boolean(obj.get()) != 0 ? true : false);
+				break;
+
+			case json_type_double:
+				variant = json_object_get_double(obj.get());
+				break;
+
+			case json_type_int:
+				variant = json_object_get_int(obj.get());
+				break;
+
+			case json_type_string:
+				variant = json_object_get_string(obj.get());
+				break;
+
+			case json_type_array:
+				{
+					size_t len = json_object_array_length(obj.get());
+					variant.clear(Udjat::Variant{Udjat::Variant::Array});
+					for(size_t i=0; i<len; i++) {
+						std::shared_ptr<json_object> item = make_handle<json_object>(json_object_array_get_idx(obj.get(),i),json_object_put);
+						json_to_variant(variant[i],item);
+					}
+				}
+				break;
+
+			case json_type_object:
+				{
+					variant.clear(Udjat::Variant::ValueMap);
+					json_object_object_foreach(obj.get(),key,value){
+						std::shared_ptr<json_object> item = make_handle<json_object>(value,json_object_put);
+						json_to_variant(variant[key],item);
+					}
+				}
+				break;
+		}
+	}
+
 	int Application::ws_data(struct mg_connection *conn, int bits, char *data, size_t len, Application *app){
 
 		return app->exec(conn,[bits,data,len](Session &session, Response &response){
@@ -71,8 +123,24 @@
 
 				case MG_WEBSOCKET_OPCODE_TEXT:
 					{
-						std::string str{data,len};
-						debug("Websocket data: ",str);
+						Udjat::Variant request;
+
+						{
+							auto tok = make_handle<json_tokener>(json_tokener_new(),json_tokener_free);
+							if(!tok.get()) {
+								throw runtime_error(_("Unable to create JSON tokener"));
+							}
+							std::shared_ptr<json_object> obj = make_handle<json_object>(json_tokener_parse_ex(tok.get(), data, len), json_object_put);
+
+							enum json_tokener_error jerr = json_tokener_get_error(tok.get());
+
+							if (jerr != json_tokener_success) {
+								throw runtime_error(String{"JSON parse error: ",json_tokener_error_desc(jerr)});
+							}
+
+							json_to_variant(request,obj);
+						}
+
 					}
 					break;
 
