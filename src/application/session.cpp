@@ -71,7 +71,7 @@
 		}
 	
 #ifdef DEBUG
-		lib3270_screen_testpattern(tn3270);
+		lib3270_screen_load_pattern(tn3270);
 #endif // DEBUG
 
 		cbk->update_viewsize = Session::update_viewsize;
@@ -87,7 +87,7 @@
 	}
 
 	Session::~Session() {
-		uuid_clear(uuid);
+		lock_guard<recursive_mutex> lock(guard);
 		lib3270_session_free(tn3270);
 		sessions().remove(this);
 		debug("Destroyed session ",id().c_str(),"( Session count is ",sessions().size(),")");
@@ -192,13 +192,11 @@
 		for(auto session : ses) {
 
 			if(session->conn == conn) {
-				lock_guard<recursive_mutex> lock(session->guard);
 				Logger::String{
 						request_info->remote_addr," ",
 						request_info->local_uri,
 						" Closing session",
 				}.info();
-				session->conn = nullptr;
 				delete session;
 				return;
 			}
