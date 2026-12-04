@@ -35,11 +35,15 @@
  #include <lib3270/screen.h>
  #include <lib3270/properties.h>
  #include <udjat/tools/threadpool.h>
- #include <json.h>
  #include <udjat/tools/memory.h>
  #include <udjat/tools/intl.h>
  #include <udjat/tools/threadpool.h>
  
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wunused-function"
+ #include <json.h>
+ #pragma GCC diagnostic pop
+
  using namespace Udjat;
  using namespace std;
 
@@ -104,7 +108,7 @@
 				{
 					variant.clear(Udjat::Variant::ValueMap);
 					json_object_object_foreach(obj,key,value){
-						json_to_variant(variant[key],value);
+						json_to_variant(variant[(const char *) key],value);
 					}
 				}
 				break;

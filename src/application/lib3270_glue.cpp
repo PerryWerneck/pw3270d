@@ -22,12 +22,55 @@
  #include <session.h>
  #include <udjat/tools/response.h>
  #include <lib3270/screen.h>
+ #include <lib3270/colors.h>
  #include <udjat/tools/configuration.h>
  
  using namespace Udjat;
  using namespace std;
 
  namespace pw3270d {
+
+	static const char *color_names[lib3270_color_count] = {
+		"black",			// lib3270_color_neutral_black
+		"blue",				// lib3270_color_blue
+		"red",				// lib3270_color_red
+		"pink",				// lib3270_color_pink
+		"green",			// lib3270_color_green
+		"turquoise",		// lib3270_color_turquoise
+		"yellow",			// lib3270_color_yellow
+		"white",			// lib3270_color_neutral_white
+		"black",			// lib3270_color_black
+		"navy",				// lib3270_color_deep_blue
+		"orange",			// lib3270_color_orange
+		"purple",			// lib3270_color_purple
+		"darkgreen",		// lib3270_color_dark_green
+		"darkturquoise",	// lib3270_color_dark_turquoise
+		"grey",				// lib3270_color_grey
+		"white",			// lib3270_color_white
+
+		"dimgrey",			// lib3270_color_intensity_neutral_black
+		"lightblue",		// lib3270_color_intensity_blue
+		"orangered",		// lib3270_color_intensity_red
+		"lightpink",		// lib3270_color_intensity_pink
+		"lightgreen",		// lib3270_color_intensity_green
+		"mediumturquoise",	// lib3270_color_intensity_turquoise
+		"lightyellow",		// lib3270_color_intensity_yellow
+		"whitesmoke",		// lib3270_color_intensity_neutral_white
+		"dimgrey",			// lib3270_color_intensity_black
+		"mediumblue",		// lib3270_color_intensity_deep_blue
+		"darkorange",		// lib3270_color_intensity_orange
+		"mediumpurple",		// lib3270_color_intensity_purple
+		"palegreen",		// lib3270_color_intensity_pale_green
+		"paleturquoise",	// lib3270_color_intensity_pale_turquoise
+		"lightgrey",		// lib3270_color_intensity_grey
+		"white",			// lib3270_color_intensity_white
+
+		"dimgrey",			// lib3270_color_selected_background
+		"green",			// lib3270_color_field_default
+		"red",				// lib3270_color_field_intensified
+		"cyan",				// lib3270_color_field_protected
+		"white"				// lib3270_color_field_protected_intensified
+	};
 
 	int Session::check_policy(H3270 *hSession, const char *name, int default_value) {
 		return Config::Value<int>{"policy",name,default_value};
@@ -58,14 +101,14 @@
 			response["col"] = contents->col;
 			response["char"] = contents->asc;
 			response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
-			response["intensify"] = (contents->attr & LIB3270_ATTR_INTENSIFY) ? true : false;
+			// response["intensify"] = (contents->attr & LIB3270_ATTR_INTENSIFY) ? true : false;
 			response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
-			response["invert"] = (contents->attr & LIB3270_ATTR_INVERT) ? true : false;
-			response["background_intensity"] = (contents->attr & LIB3270_ATTR_BACKGROUND_INTENSITY) ? true : false;
-			response["foreground"] = (int) (contents->attr & 0x0F);
-			response["background"] = (int) ((contents->attr & 0xF0) >> 4);
-			response["selected"] = (contents->attr & LIB3270_ATTR_SELECTED) ? true : false;
-			response["field"] = (contents->attr & LIB3270_ATTR_FIELD) ? true : false;
+			// response["invert"] = (contents->attr & LIB3270_ATTR_INVERT) ? true : false;
+			// response["background_intensity"] = (contents->attr & LIB3270_ATTR_BACKGROUND_INTENSITY) ? true : false;
+			response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
+			response["background"] = color_names[lib3270_color_background(contents->attr)];
+			// response["selected"] = (contents->attr & LIB3270_ATTR_SELECTED) ? true : false;
+			// response["field"] = (contents->attr & LIB3270_ATTR_FIELD) ? true : false;
 
 		});
 		
