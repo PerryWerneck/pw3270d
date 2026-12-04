@@ -65,11 +65,17 @@
 		"lightgrey",		// lib3270_color_intensity_grey
 		"white",			// lib3270_color_intensity_white
 
-		"dimgrey",			// lib3270_color_selected_background
+		// Fields
 		"green",			// lib3270_color_field_default
 		"red",				// lib3270_color_field_intensified
 		"cyan",				// lib3270_color_field_protected
-		"white"				// lib3270_color_field_protected_intensified
+		"white",			// lib3270_color_field_protected_intensified
+
+		// OIA
+		"green",			// lib3270_color_program_message
+	
+		// Selection
+		"dimgrey",			// lib3270_color_selected_background
 	};
 
 	int Session::check_policy(H3270 *hSession, const char *name, int default_value) {
