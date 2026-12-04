@@ -33,6 +33,7 @@
  #include <udjat/tools/response.h>
  #include <udjat/tools/request.h>
  #include <lib3270/screen.h>
+ #include <lib3270/properties.h>
  #include <udjat/tools/threadpool.h>
  #include <json.h>
  #include <udjat/tools/memory.h>
@@ -55,10 +56,7 @@
 			response["event"] = "ready";
 			response["rows"] = lib3270_screen_get_height(tn3270);
 			response["cols"] = lib3270_screen_get_width(tn3270);
-			// response["message"] = lib3270_get_program_message_as_string(tn3270);
-			// response["name"] = lib3270_get_termname(tn3270);
-			// response["host"] = lib3270_get_url(tn3270);
-
+			response["message"] = lib3270_get_program_message_as_string(tn3270);
 			ThreadPool::getInstance().push([&session](){
 				session.ready();
 			});
