@@ -12,7 +12,7 @@ class Session {
     this.cursor_row = 0;
     this.cursor_col = 0;
     this.cursor_height = 3;
-    this.cursor_visible = true;
+    this.cursor_visible = false;
     this._cursorOn = true;
     this._cursorPainted = null;
     this._glyphs = new Map();
@@ -81,6 +81,7 @@ class Session {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = `${fontSize}px ${family}`;
     this._cursorPainted = null;
+    this._redraw_glyphs();
     if (this.cursor_visible && this._cursorOn) {
       this._show_cursor();
     }
@@ -117,12 +118,38 @@ class Session {
     return `${row},${col}`;
   }
 
-  _draw_glyph(row, col, text) {
+  _redraw_glyphs() {
+    if (this.fontWidth < 1 || this.fontHeight < 1) {
+      return;
+    }
+    for (const [key, glyph] of this._glyphs) {
+      const comma = key.indexOf(",");
+      const row = Number(key.slice(0, comma));
+      const col = Number(key.slice(comma + 1));
+      this._draw_glyph(
+        row,
+        col,
+        glyph ? glyph.char ?? "" : "",
+        glyph ? glyph.foreground : undefined,
+        glyph ? glyph.background : undefined
+      );
+    }
+  }
+
+  _draw_glyph(row, col, text, foreground, background) {
     const x = col * this.fontWidth;
     const y = row * this.fontHeight;
     const ctx = this._context();
-    ctx.clearRect(x, y, Math.max(text.length, 1) * this.fontWidth, this.fontHeight);
+    text = text == null ? "" : String(text);
+    const width = Math.max(text.length, 1) * this.fontWidth;
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(x, y, width, this.fontHeight);
+    } else {
+      ctx.clearRect(x, y, width, this.fontHeight);
+    }
     if (text) {
+      ctx.fillStyle = foreground || getComputedStyle(this.canvas).color || "#000";
       ctx.fillText(text, x, y);
     }
   }
@@ -150,7 +177,14 @@ class Session {
 
     const { row, col } = this._cursorPainted;
     this._cursorPainted = null;
-    this._draw_glyph(row, col, this._glyphs.get(this._glyph_key(row, col)) ?? "");
+    const glyph = this._glyphs.get(this._glyph_key(row, col));
+    this._draw_glyph(
+      row,
+      col,
+      glyph ? glyph.char ?? "" : "",
+      glyph ? glyph.foreground : undefined,
+      glyph ? glyph.background : undefined
+    );
   }
 
   _blink_cursor() {
@@ -162,7 +196,7 @@ class Session {
     }
   }
 
-  screen_update({ row, col, char }) {
+  screen_update({ row, col, char, foreground, background }) {
     if (this.fontWidth < 1 || this.fontHeight < 1) {
       return;
     }
@@ -170,11 +204,15 @@ class Session {
     const text = char == null ? "" : String(char);
     const length = Math.max(text.length, 1);
     for (let offset = 0; offset < length; offset++) {
-      this._glyphs.set(this._glyph_key(row, col + offset), text[offset] ?? "");
+      this._glyphs.set(this._glyph_key(row, col + offset), {
+        char: text[offset] ?? "",
+        foreground,
+        background
+      });
     }
 
     const painted = this._cursorPainted;
-    this._draw_glyph(row, col, text);
+    this._draw_glyph(row, col, text, foreground, background);
     if (painted && painted.row === row && painted.col >= col && painted.col < col + length) {
       this._cursorPainted = null;
     }

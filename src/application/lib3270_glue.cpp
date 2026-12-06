@@ -65,6 +65,8 @@
 		"lightgrey",		// lib3270_color_intensity_grey
 		"white",			// lib3270_color_intensity_white
 
+		nullptr,			// unused (32)
+
 		// Fields
 		"green",			// lib3270_color_field_default
 		"red",				// lib3270_color_field_intensified
