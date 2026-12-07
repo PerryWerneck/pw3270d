@@ -3,6 +3,12 @@ canvas {
   font-family: "Roboto Mono", monospace;
 }
 
+#oia {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
 #message {
   display: block;
   font-family: "Roboto Mono", monospace;
