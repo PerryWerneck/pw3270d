@@ -1,3 +1,11 @@
+#terminal {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px;
+  background: black;
+}
+
 canvas {
   width: 100%;
   font-family: "Roboto Mono", monospace;
@@ -7,6 +15,15 @@ canvas {
   display: flex;
   flex-direction: row;
   width: 100%;
+  color: green;
+  background-color: black;
+  padding-top: 3px;
+  gap: 3px;
+}
+
+#cus {
+  width: 1ch;
+  border: 1px solid green;
 }
 
 #message {
