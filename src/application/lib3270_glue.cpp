@@ -109,14 +109,9 @@
 			response["col"] = contents->col;
 			response["char"] = contents->asc;
 			response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
-			// response["intensify"] = (contents->attr & LIB3270_ATTR_INTENSIFY) ? true : false;
 			response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
-			// response["invert"] = (contents->attr & LIB3270_ATTR_INVERT) ? true : false;
-			// response["background_intensity"] = (contents->attr & LIB3270_ATTR_BACKGROUND_INTENSITY) ? true : false;
 			response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
 			response["background"] = color_names[lib3270_color_background(contents->attr)];
-			// response["selected"] = (contents->attr & LIB3270_ATTR_SELECTED) ? true : false;
-			// response["field"] = (contents->attr & LIB3270_ATTR_FIELD) ? true : false;
 
 		});
 		

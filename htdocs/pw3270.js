@@ -12,7 +12,7 @@ class Session {
     this.cursor_row = 0;
     this.cursor_col = 0;
     this.cursor_height = 3;
-    this.cursor_visible = false;
+    this.cursor_visible = true;
     this._cursorOn = true;
     this._cursorPainted = null;
     this._glyphs = new Map();
@@ -154,19 +154,39 @@ class Session {
     }
   }
 
+  _invert_cell(row, col) {
+    const height = Math.min(this.cursor_height, this.fontHeight);
+    if (this.fontWidth < 1 || this.fontHeight < 1 || height < 1) {
+      return;
+    }
+    const ctx = this._context();
+    ctx.save();
+    ctx.globalCompositeOperation = "difference";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(
+      col * this.fontWidth,
+      row * this.fontHeight + this.fontHeight - height,
+      this.fontWidth,
+      height
+    );
+    ctx.restore();
+  }
+
   _show_cursor() {
     if (!this.cursor_visible || !this._cursorOn || this.fontWidth < 1 || this.fontHeight < 1) {
       return;
     }
 
-    const height = Math.min(this.cursor_height, this.fontHeight);
-    if (height < 1) {
+    if (
+      this._cursorPainted &&
+      this._cursorPainted.row === this.cursor_row &&
+      this._cursorPainted.col === this.cursor_col
+    ) {
       return;
     }
 
-    const x = this.cursor_col * this.fontWidth;
-    const y = this.cursor_row * this.fontHeight + this.fontHeight - height;
-    this._context().fillRect(x, y, this.fontWidth, height);
+    this._hide_cursor();
+    this._invert_cell(this.cursor_row, this.cursor_col);
     this._cursorPainted = { row: this.cursor_row, col: this.cursor_col };
   }
 
@@ -177,14 +197,7 @@ class Session {
 
     const { row, col } = this._cursorPainted;
     this._cursorPainted = null;
-    const glyph = this._glyphs.get(this._glyph_key(row, col));
-    this._draw_glyph(
-      row,
-      col,
-      glyph ? glyph.char ?? "" : "",
-      glyph ? glyph.foreground : undefined,
-      glyph ? glyph.background : undefined
-    );
+    this._invert_cell(row, col);
   }
 
   _blink_cursor() {
