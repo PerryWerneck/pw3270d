@@ -19,6 +19,7 @@ canvas {
   background-color: black;
   padding-top: 3px;
   gap: 3px;
+  height: 1.5em;
 }
 
 #cus {
@@ -29,4 +30,5 @@ canvas {
 #message {
   display: block;
   font-family: "Roboto Mono", monospace;
+  width: 40%;
 }

@@ -240,6 +240,31 @@ class Session {
     }
   }
 
+  program_message({ message }) {
+    if (this.message) {
+      this.message.textContent = message ?? "";
+    }
+  }
+
+  cursor_move({ row, col }) {
+    this.cursor_row = Number(row);
+    this.cursor_col = Number(col);
+    this._show_cursor();
+  }
+
+  erase() {
+    const canvas = this.canvas;
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    this._glyphs.clear();
+    this._cursorPainted = null;
+    this._show_cursor();
+  }
+
   async create() {
     try {
       const response = await fetch("/pw3270/session", {
@@ -333,9 +358,16 @@ class Session {
     switch (data.event) {
       case "ready":
         this.set_metrics(Number(data.rows), Number(data.cols));
-        if (this.message) {
-          this.message.textContent = data.message ?? "";
-        }
+        this.program_message(data);
+        break;
+      case "program_message":
+        this.program_message(data);
+        break;
+      case "cursor_move":
+        this.cursor_move(data);
+        break;
+      case "erase":
+        this.erase();
         break;
       case "screen_update":
         this.screen_update(data);

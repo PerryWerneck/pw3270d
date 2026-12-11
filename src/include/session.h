@@ -24,6 +24,7 @@
  #include <uuid/uuid.h>
  #include <udjat/tools/singleton.h>
  #include <lib3270/screen.h>
+ #include <lib3270/oia.h>
  #include <civetweb.h>
  #include <ctime>
  #include <udjat/tools/string.h>
@@ -48,6 +49,8 @@
 		static void update_screen(H3270 *h3270, const lib3270_screen_contents *out);
 		static int check_policy(H3270 *h3270, const char *name, int default_value);
 		static void cursor_move(H3270 *h3270, unsigned short row, unsigned short col);
+		static void erase(H3270 *session);
+		static void update_program_message(H3270 *session, LIB3270_MESSAGE id, const char *message);
 
 		void send(const std::string &text) noexcept;
 

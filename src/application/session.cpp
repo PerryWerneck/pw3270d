@@ -35,7 +35,6 @@
  #include <civetweb.h>
  #include <glibmm.h>
  #include <glibmm/main.h>
- //#include <lib3270/actions.h>
  #include <udjat/tools/threadpool.h>
  #include <udjat/tools/logger.h>
 
@@ -75,9 +74,11 @@
 #endif // DEBUG
 
 		cbk->update_viewsize = Session::update_viewsize;
-		cbk->update_screen = Session::update_screen;
+		cbk->screen_update = Session::update_screen;
 		cbk->check_policy = Session::check_policy;
 		cbk->cursor_move = Session::cursor_move;
+		cbk->screen_erase = Session::erase;
+		cbk->program_message_update = Session::update_program_message;
 
 		uuid_generate(uuid);
 
@@ -286,10 +287,10 @@
 
 	void Session::send(const std::string &text) noexcept {
 
-		ThreadPool::getInstance().push([this,text](){
+		auto conn = this->conn;
+		ThreadPool::getInstance().push([conn,text](){
 
 			//debug("Sending ",text.size()," bytes to session ",id().c_str());
-			lock_guard<recursive_mutex> lock(guard);
 			auto rc = mg_websocket_write(
 				conn, 
 				MG_WEBSOCKET_OPCODE_TEXT, 

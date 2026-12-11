@@ -23,6 +23,7 @@
  #include <udjat/tools/response.h>
  #include <lib3270/screen.h>
  #include <lib3270/colors.h>
+ #include <lib3270/oia.h>
  #include <udjat/tools/configuration.h>
  
  using namespace Udjat;
@@ -64,8 +65,6 @@
 		"paleturquoise",	// lib3270_color_intensity_pale_turquoise
 		"lightgrey",		// lib3270_color_intensity_grey
 		"white",			// lib3270_color_intensity_white
-
-		nullptr,			// unused (32)
 
 		// Fields
 		"green",			// lib3270_color_field_default
@@ -128,6 +127,28 @@
 			response["col"] = col;
 
 		});
+
+	}
+
+	void Session::erase(H3270 *h3270) {
+
+		debug("Erase");
+
+		exec(h3270,[](Udjat::Response &response){
+			response["event"] = "erase";
+		});
+
+	}
+
+	void Session::update_program_message(H3270 *h3270, LIB3270_MESSAGE id, const char *message) {
+
+		debug("Program message changes to '",message,"'");
+
+		exec(h3270,[message](Udjat::Response &response){
+			response["event"] = "program_message";
+			response["message"] = message;
+		});
+		
 
 	}
 
