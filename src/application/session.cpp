@@ -24,6 +24,7 @@
  #include <lib3270/session.h>
  #include <lib3270/callbacks.h>
  #include <lib3270/screen.h>
+ #include <lib3270/host.h>
  #include <lib3270/properties.h>
  #include <udjat/tools/configuration.h>
  #include <udjat/tools/intl.h>
@@ -34,7 +35,7 @@
  #include <civetweb.h>
  #include <glibmm.h>
  #include <glibmm/main.h>
- #include <lib3270/actions.h>
+ //#include <lib3270/actions.h>
  #include <udjat/tools/threadpool.h>
  #include <udjat/tools/logger.h>
 
@@ -59,11 +60,10 @@
 
 		lib3270_session_set_userdata(tn3270,this);
 
-		Config::Value<string> url{"tn3270-session","url",""};
-		if(!url.empty()) {
-			debug("Setting URL to '",url.c_str(),"'");
-			lib3270_set_url(tn3270,url.c_str());
-		}
+		lib3270_host_set_url(
+			tn3270,
+			Config::Value<string>{"tn3270-session","url",""}.c_str()
+		);
 
 		lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(lib3270_session_callbacks));
 		if(!cbk) {
@@ -288,7 +288,7 @@
 
 		ThreadPool::getInstance().push([this,text](){
 
-			debug("Sending ",text.size()," bytes to session ",id().c_str());
+			//debug("Sending ",text.size()," bytes to session ",id().c_str());
 			lock_guard<recursive_mutex> lock(guard);
 			auto rc = mg_websocket_write(
 				conn, 
@@ -306,7 +306,7 @@
 	void Session::ready() noexcept {
 
 		lock_guard<recursive_mutex> lock(guard);
-
+		lib3270_session_connect(tn3270,Config::Value<int>{"tn3270-session","connect-timeout",60}.get());
 	}
 
  }
