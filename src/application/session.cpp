@@ -23,9 +23,8 @@
  #include <udjat/tools/singleton.h>
  #include <lib3270/session.h>
  #include <lib3270/callbacks.h>
- #include <lib3270/screen.h>
- #include <lib3270/host.h>
  #include <lib3270/properties.h>
+ #include <lib3270/host.h>
  #include <udjat/tools/configuration.h>
  #include <udjat/tools/intl.h>
  #include <session.h>
@@ -37,18 +36,17 @@
  #include <glibmm/main.h>
  #include <udjat/tools/threadpool.h>
  #include <udjat/tools/logger.h>
+ #include <memory>
+ #include <list>
 
  using namespace Udjat;
  using namespace std;
 
  namespace pw3270d {
 
-	static Udjat::Singleton::Container<Session> & sessions() {
-		static Udjat::Singleton::Container<Session> instance;
-		return instance;
-	};
+	static std::list<std::shared_ptr<Session>> sessions;
 
-	Session::Session() {
+	Session::Session(struct mg_connection *c) : conn{c} {
 
 		tn3270 = lib3270_session_new(
 			Config::Value<string>{"tn3270-session","model","2"}.c_str(),
@@ -82,16 +80,11 @@
 
 		uuid_generate(uuid);
 
-		sessions().push_back(this);
-
-		debug("Created session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}
 
 	Session::~Session() {
 		lock_guard<recursive_mutex> lock(guard);
 		lib3270_session_free(tn3270);
-		sessions().remove(this);
-		debug("Destroyed session ",id().c_str(),"( Session count is ",sessions().size(),")");
 	}
 
 	Udjat::String Session::id() const {
@@ -112,102 +105,70 @@
 
 	}
 
-	Session & Session::find(const struct mg_connection *conn) {
-		for(auto session : sessions()) {
-			if(session->conn == conn) {
-				session->activity = time(0);
-				return *session;
-			}
+	std::shared_ptr<Session> Session::find(struct mg_connection *conn) {
 
-		}
-		throw runtime_error(_("Unable to find an active session for this connection"));
-	}
+		if(conn) {
 
-	int Session::start(mg_connection *conn) {
-		const struct mg_request_info *request_info = mg_get_request_info(conn);
+			// Have connection.
+			const struct mg_request_info *request_info = mg_get_request_info(conn);
 
-		uuid_t uuid;
-		{
-			const char *ptr = strrchr(request_info->local_uri,'/');
-			if(!ptr) {
-				Logger::String{
-						request_info->remote_addr," ",
-						request_info->local_uri," invalid URL",
-				}.error();
-				return EINVAL;
-			}
-
-			debug("Session id: '",ptr+1,"'");
-
-			if(uuid_parse(ptr+1,uuid)) {
-				Logger::String{
-						request_info->remote_addr," ",
-						request_info->local_uri," invalid ID",
-				}.error();
-				return EINVAL;
-			}
-		}
-
-		debug("Session count: ",sessions().size());
-
-		for(auto session : sessions()) {
-
-			debug("Checking session '",session->id().c_str(),"'");
-
-			if(uuid_compare(uuid,session->uuid) == 0) {
-				if(session->conn) {
-					Logger::String{
-							request_info->remote_addr," ",
-							request_info->local_uri," Session is in use",
-					}.error();
-					return EBUSY;
+			// Search by connection
+			for(auto session : sessions) {
+				if(session->conn == conn) {
+					session->activity = time(0);
+					return session;
 				}
 
-				session->conn = conn;
-				uuid_copy(session->uuid,uuid);
+			}
 
-				Logger::String{
-						request_info->remote_addr," ",
-						request_info->local_uri," Starting session",
-				}.info();
+			// Search by UUID
+			{
+				uuid_t uuid;
+				const char *ptr = strrchr(request_info->local_uri,'/');
+				if(!ptr) {
+					Logger::String message{
+							request_info->remote_addr," ",
+							request_info->local_uri," invalid URL",
+					};
+					message.error();
+					throw system_error(EINVAL,system_category(),message);
+				}
 
-				return 0;
+				debug("Session id: '",ptr+1,"'");
+
+				if(uuid_parse(ptr+1,uuid)) {
+					Logger::String message{
+							request_info->remote_addr," ",
+							request_info->local_uri," invalid ID",
+					};
+					message.error();
+					throw system_error(EINVAL,system_category(),message);
+				}
+
+				for(auto session : sessions) {
+					if(uuid_compare(uuid,session->uuid) == 0) {
+
+						// TODO: Check authentication token.
+
+
+						session->conn = conn;
+						session->activity = time(0);
+						return session;
+					}
+
+				}
+
 			}
 
 		}
 
-		Logger::String{
-				request_info->remote_addr," ",
-				request_info->local_uri," Cant find session",
-		}.error();
+		// Create a new connection
+		// make_shared cannot call a private constructor; Session::find can.
+		auto session = shared_ptr<Session>(new Session(conn));
+		sessions.push_back(session);
 
-		 return ENOENT; // 0 accepts the handshake, non-zero rejects it.
+		return session;
 
-	}
-
-	void Session::stop(mg_connection *conn) {
-
-		const struct mg_request_info *request_info = mg_get_request_info(conn);
-
-		auto &ses = sessions();
-		for(auto session : ses) {
-
-			if(session->conn == conn) {
-				Logger::String{
-						request_info->remote_addr," ",
-						request_info->local_uri,
-						" Closing session",
-				}.info();
-				delete session;
-				return;
-			}
-
-		}
-
-		Logger::String{
-				request_info->remote_addr," ",
-				request_info->local_uri," Cant find session",
-		}.warning();
 	}
 
 	void Session::exec(H3270 *h3270, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept {
@@ -308,6 +269,16 @@
 
 		lock_guard<recursive_mutex> lock(guard);
 		lib3270_session_connect(tn3270,Config::Value<int>{"tn3270-session","connect-timeout",60}.get());
+	}
+
+	int Session::start() noexcept {
+
+		return 0;
+	}
+
+	int Session::stop() noexcept {
+
+		return 0;
 	}
 
  }

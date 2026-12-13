@@ -50,19 +50,19 @@
  namespace pw3270d {
 
 	int Application::ws_connect(struct mg_connection *conn, Application *app) {
-		return Session::start(conn);
+		return Session::find(conn)->start();
 	}
 
 	void Application::ws_ready(struct mg_connection *conn, Application *app) {
-		app->exec(conn,[](Session &session, Response &response){
+		app->exec(conn,[](shared_ptr<Session> session, Response &response){
 
-			auto tn3270 = session.lib3270_session();
+			auto tn3270 = session->lib3270_session();
 			response["event"] = "ready";
 			response["rows"] = lib3270_screen_get_height(tn3270);
 			response["cols"] = lib3270_screen_get_width(tn3270);
 			response["message"] = lib3270_get_program_message_as_string(tn3270);
-			ThreadPool::getInstance().push([&session](){
-				session.ready();
+			ThreadPool::getInstance().push([session](){
+				session->ready();
 			});
 
 		});
@@ -143,10 +143,10 @@
 							json_to_variant(request,obj.get());
 						}
 
-						Session & session = Session::find(conn);
+						auto session = Session::find(conn);
 
-						ThreadPool::getInstance().push([&session,request](){
-							session.process(request);
+						ThreadPool::getInstance().push([session,request](){
+							session->process(request);
 						});
 
 					}
@@ -192,6 +192,6 @@
 	}
 
 	void Application::ws_close(struct mg_connection *conn, Application *app) {
-		Session::stop(conn);
+		Session::find(conn)->stop();
 	}
 }

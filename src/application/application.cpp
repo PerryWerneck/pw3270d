@@ -333,7 +333,7 @@
 
 	}
 
-	int Application::exec(struct mg_connection *conn, const std::function<void(Session &session, Response &response)> &callback) noexcept {
+	int Application::exec(struct mg_connection *conn, const std::function<void(std::shared_ptr<Session> session, Response &response)> &callback) noexcept {
 
 		stringstream stream;
 

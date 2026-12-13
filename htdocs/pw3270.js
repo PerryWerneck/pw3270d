@@ -22,6 +22,11 @@ class Session {
       this._post_display();
     });
     this._resizeObserver.observe(this.canvas);
+    this.canvas.tabIndex = 0;
+    this.canvas.addEventListener("click", () => this.canvas.focus());
+    window.addEventListener("keydown", (event) => this._post_keyboard(event));
+    window.addEventListener("keyup", (event) => this._post_keyboard(event));
+    this.canvas.focus();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => this.set_metrics(this.rows, this.cols));
     }
@@ -99,6 +104,26 @@ class Session {
       event: "display",
       rows: this.rows,
       cols: this.cols
+    }));
+  }
+
+  _post_keyboard(event) {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    event.preventDefault();
+    this.socket.send(JSON.stringify({
+      event: "keyboard",
+      type: event.type,
+      key: event.key,
+      code: event.code,
+      location: event.location,
+      repeat: event.repeat,
+      ctrlKey: event.ctrlKey,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+      metaKey: event.metaKey
     }));
   }
 

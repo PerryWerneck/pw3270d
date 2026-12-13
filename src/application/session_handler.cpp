@@ -52,10 +52,10 @@
 
 			case HTTP::Post:	// /pw3270/session — create, return UUID
 				{
-					auto uuid = (new Session())->id();
+					auto session = Session::find();
 					Response response;
-					response["uuid"] = uuid;
-					Logger::String{info->remote_addr," created session ",uuid.c_str()}.trace();
+					response["uuid"] = session->id();
+					Logger::String{info->remote_addr," created session ",response["uuid"].c_str()}.trace();
 					return send(HTTP::Created,conn,response);
 				}
 				break;

@@ -72,7 +72,7 @@
 		/// @retval 1 keeps the connection open
 		/// @retval 0 closes the connection
 
-		int exec(struct mg_connection *conn, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept;
+		int exec(struct mg_connection *conn, const std::function<void(std::shared_ptr<Session> session, Udjat::Response &response)> &callback) noexcept;
 
 	public:
 		Application(int argc, char **argv);

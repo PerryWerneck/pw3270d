@@ -42,13 +42,18 @@
 			debug("Processing event '",event,"' for session ",id().c_str());
 
 			if(!strcasecmp(event,"display")) {
-				lib3270_screen_display(tn3270);
-				return;
-			}
 
-			Logger::String{
-				"Unknown event '",event,"' for session ",id().c_str()
-			}.warning();
+				lib3270_screen_display(tn3270);
+
+			} else if(!strcasecmp(event,"keyboard")) {
+
+				debug("keyboard event\n",request.to_yaml().c_str());
+
+			} else {
+				Logger::String{
+					"Unknown event '",event,"' for session ",id().c_str()
+				}.warning();
+			}
 
 		} catch(const std::exception &e) {
 
@@ -77,7 +82,6 @@
 			}
 		}
 
-		
 	}
 
  }

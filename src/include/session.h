@@ -29,6 +29,7 @@
  #include <ctime>
  #include <udjat/tools/string.h>
  #include <mutex>
+ #include <memory>
 
  namespace pw3270d {
 
@@ -36,9 +37,10 @@
 	private:
 		std::recursive_mutex guard;
 
-		uuid_t uuid;
-		H3270 *tn3270 = nullptr;
 		struct mg_connection *conn = nullptr;
+
+		H3270 *tn3270 = nullptr;
+		uuid_t uuid;
 		time_t activity = time(0);
 
 		static void exec(H3270 *h3270, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept;
@@ -54,8 +56,10 @@
 
 		void send(const std::string &text) noexcept;
 
+		Session(struct mg_connection *conn);
+
 	public:
-		Session();
+
 		~Session();
 
 		void exec(const std::function<void(Udjat::Response &response)> &callback) noexcept;
@@ -64,12 +68,15 @@
 		/// @brief Get Session id
 		Udjat::String id() const;
  
+		int start() noexcept;
+		int stop() noexcept;
+
 		bool operator==(const char *id) const;
 
-		static Session & find(const struct mg_connection *conn);
-
-		static int start(struct mg_connection *connection);
-		static void stop(struct mg_connection *connection);
+		/// @brief Find session by connection, build a new one if necessary.
+		/// @param conn The connection.
+		/// @return Pointer to session.
+		static std::shared_ptr<Session> find(struct mg_connection *conn = nullptr);
 
 		void process(const Udjat::Request &request) noexcept;
 		void ready() noexcept;
