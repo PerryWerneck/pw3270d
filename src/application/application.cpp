@@ -251,6 +251,8 @@
 
 		}
 
+		Session::initialize();
+		
 	}
 
 	Application::~Application() {

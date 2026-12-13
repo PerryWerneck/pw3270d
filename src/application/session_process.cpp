@@ -23,6 +23,7 @@
  #include <session.h>
  #include <udjat/tools/response.h>
  #include <udjat/tools/request.h>
+ #include <udjat/tools/variant.h>
  #include <sstream>
  #include <lib3270/screen.h>
 
@@ -31,7 +32,34 @@
 
  namespace pw3270d {
 
-	void Session::process(const Udjat::Request &request) {
+// altKey: 0
+// code: ""
+// ctrlKey: 0
+// event: "keypress"
+// key: "a"
+// location: 0
+// metaKey: 0
+// repeat: 0
+// shiftKey: 0
+
+	struct KeyboardEvent {
+		bool alt;
+		bool ctrl;
+		bool meta;
+		bool shift;
+		const char *key;
+		
+		KeyboardEvent(const Variant &v) : 
+			alt{v["altKey"].as_bool()},
+			ctrl{v["ctrlKey"].as_bool()},
+			meta{v["metaKey"].as_bool()},
+			shift{v["shiftKey"].as_bool()},
+			key{v["key"].c_str()} {
+		}
+
+	};
+
+	void Session::process(const Udjat::Request &request) noexcept {
 
 		lock_guard<recursive_mutex> lock(guard);
 		activity = time(0);
@@ -45,13 +73,27 @@
 
 				lib3270_screen_display(tn3270);
 
-			} else if(!strcasecmp(event,"keyboard")) {
+			} else if(!strcasecmp(event,"keydown")) {
 
-				debug("keyboard event\n",request.to_yaml().c_str());
+				debug(event,":\n",request.to_yaml().c_str());
+
+			} else if(!strcasecmp(event,"keyup")) {
+
+				debug(event,":\n",request.to_yaml().c_str());
+
+			} else if(!strcasecmp(event,"keypress")) {
+
+				KeyboardEvent kbd{request};
+
+				debug(event,":\n",request.to_yaml().c_str());
+
+				if(!(kbd.alt||kbd.ctrl||kbd.key||kbd.meta)) {
+					debug("---------------> ",kbd.key);
+				}
 
 			} else {
 				Logger::String{
-					"Unknown event '",event,"' for session ",id().c_str()
+					"Unknown event '",event,"' for session ",id().c_str(),"\n",request.to_yaml().c_str()
 				}.warning();
 			}
 

@@ -35,6 +35,10 @@
 
 	class UDJAT_PRIVATE Session {
 	private:
+
+		class Controller;
+
+		
 		std::recursive_mutex guard;
 
 		struct mg_connection *conn = nullptr;
@@ -60,6 +64,8 @@
 
 	public:
 
+		static void initialize();
+		
 		~Session();
 
 		void exec(const std::function<void(Udjat::Response &response)> &callback) noexcept;

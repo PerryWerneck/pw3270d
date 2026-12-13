@@ -17,16 +17,28 @@ class Session {
     this._cursorPainted = null;
     this._glyphs = new Map();
     this._cursorTimer = setInterval(() => this._blink_cursor(), 500);
+    this.redraw = false;
     this._resizeObserver = new ResizeObserver(() => {
-      this.set_metrics(this.rows, this.cols);
-      this._post_display();
+      this.redraw = true;
     });
     this._resizeObserver.observe(this.canvas);
+    this._redrawTimer = setInterval(() => {
+      if (this.redraw) {
+        this.set_metrics(this.rows, this.cols);
+        this._post_display();
+        this.redraw = false;
+      }
+    }, 1000);
+    this._composing = false;
+    this._composed = "";
     this.canvas.tabIndex = 0;
-    this.canvas.addEventListener("click", () => this.canvas.focus());
+    this._ime = this._create_ime();
+    this.canvas.addEventListener("click", () => this._ime.focus());
+    this.canvas.parentElement.addEventListener("click", () => this._ime.focus());
     window.addEventListener("keydown", (event) => this._post_keyboard(event));
     window.addEventListener("keyup", (event) => this._post_keyboard(event));
-    this.canvas.focus();
+    window.addEventListener("keypress", (event) => this._post_keyboard(event));
+    this._ime.focus();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => this.set_metrics(this.rows, this.cols));
     }
@@ -107,24 +119,134 @@ class Session {
     }));
   }
 
+  _create_ime() {
+    const ime = document.createElement("textarea");
+    ime.className = "pw3270-ime";
+    ime.tabIndex = 0;
+    ime.spellcheck = false;
+    ime.setAttribute("autocomplete", "off");
+    ime.setAttribute("autocorrect", "off");
+    ime.setAttribute("autocapitalize", "off");
+    ime.setAttribute("wrap", "off");
+    ime.setAttribute("aria-hidden", "true");
+    ime.addEventListener("compositionstart", () => {
+      this._composing = true;
+    });
+    ime.addEventListener("compositionend", (event) => this._post_composition(event));
+    ime.addEventListener("input", (event) => this._post_ime_input(event));
+    this.canvas.parentElement.appendChild(ime);
+    return ime;
+  }
+
+  _is_text_key(event) {
+    if (!event.key || event.key.length !== 1) {
+      return false;
+    }
+    if (event.metaKey) {
+      return false;
+    }
+    if (event.ctrlKey && !event.altKey) {
+      return false;
+    }
+    if (event.altKey && !event.ctrlKey) {
+      return false;
+    }
+    return true;
+  }
+
+  _character_from_event(event) {
+    if (event.key && event.key.length === 1) {
+      return event.key;
+    }
+    if (event.charCode) {
+      return String.fromCharCode(event.charCode);
+    }
+    return "";
+  }
+
+  _send_keyboard(type, key, event) {
+    this.socket.send(JSON.stringify({
+      event: type,
+      key: key,
+      code: event && event.code || "",
+      location: event && event.location || 0,
+      repeat: !!(event && event.repeat),
+      ctrlKey: !!(event && event.ctrlKey),
+      shiftKey: !!(event && event.shiftKey),
+      altKey: !!(event && event.altKey),
+      metaKey: !!(event && event.metaKey)
+    }));
+  }
+
+  _post_keypress_text(text, event) {
+    if (!text || !this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    if (this._composed === text) {
+      return;
+    }
+    this._composed = text;
+    this._send_keyboard("keypress", text, event || {});
+    queueMicrotask(() => {
+      if (this._composed === text) {
+        this._composed = "";
+      }
+    });
+  }
+
+  _flush_ime() {
+    if (!this._ime) {
+      return;
+    }
+    const text = this._ime.value;
+    this._ime.value = "";
+    this._post_keypress_text(text, {});
+  }
+
+  _post_ime_input(event) {
+    if (this._composing || event.isComposing) {
+      return;
+    }
+    this._flush_ime();
+  }
+
+  _post_composition(event) {
+    this._composing = false;
+    const text = event.data || (this._ime ? this._ime.value : "");
+    if (this._ime) {
+      this._ime.value = "";
+    }
+    this._post_keypress_text(text, event);
+  }
+
   _post_keyboard(event) {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
       return;
     }
 
+    if (event.isComposing || event.key === "Dead" || event.key === "Process" || this._composing) {
+      return;
+    }
+
+    if (event.type === "keypress") {
+      if (this._ime && document.activeElement === this._ime) {
+        return;
+      }
+      const key = this._character_from_event(event);
+      if (!key) {
+        return;
+      }
+      event.preventDefault();
+      this._post_keypress_text(key, event);
+      return;
+    }
+
+    if (this._is_text_key(event)) {
+      return;
+    }
+
     event.preventDefault();
-    this.socket.send(JSON.stringify({
-      event: "keyboard",
-      type: event.type,
-      key: event.key,
-      code: event.code,
-      location: event.location,
-      repeat: event.repeat,
-      ctrlKey: event.ctrlKey,
-      shiftKey: event.shiftKey,
-      altKey: event.altKey,
-      metaKey: event.metaKey
-    }));
+    this._send_keyboard(event.type, event.key, event);
   }
 
   _context() {

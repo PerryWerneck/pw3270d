@@ -31,6 +31,7 @@
  #include <string>
  #include <sstream>
  #include <udjat/tools/response.h>
+ #include <udjat/tools/service.h>
  #include <civetweb.h>
  #include <glibmm.h>
  #include <glibmm/main.h>
@@ -44,7 +45,50 @@
 
  namespace pw3270d {
 
-	static std::list<std::shared_ptr<Session>> sessions;
+	class Session::Controller : private Udjat::Service {
+	private:
+		Controller() : Udjat::Service{"tn3270"} {
+
+		}
+
+		std::list<std::shared_ptr<Session>> sessions;
+
+	public:
+
+		static Controller & getInstance() {
+			static Controller instance;
+			return instance;
+		}
+
+		~Controller() {
+
+		}
+
+		void push_back(std::shared_ptr<Session> session) {
+			sessions.push_back(session);
+		}
+
+		inline std::list<std::shared_ptr<Session>>::iterator begin() {
+			return sessions.begin();
+		}
+
+		inline std::list<std::shared_ptr<Session>>::iterator end() {
+			return sessions.end();
+		}
+
+		void start() override {
+
+		}
+
+		void stop() override {
+			sessions.clear();
+		}
+
+	};
+
+	void Session::initialize() {
+		Controller::getInstance();
+	}
 
 	Session::Session(struct mg_connection *c) : conn{c} {
 
@@ -113,7 +157,7 @@
 			const struct mg_request_info *request_info = mg_get_request_info(conn);
 
 			// Search by connection
-			for(auto session : sessions) {
+			for(auto session : Controller::getInstance()) {
 				if(session->conn == conn) {
 					session->activity = time(0);
 					return session;
@@ -145,7 +189,7 @@
 					throw system_error(EINVAL,system_category(),message);
 				}
 
-				for(auto session : sessions) {
+				for(auto session : Controller::getInstance()) {
 					if(uuid_compare(uuid,session->uuid) == 0) {
 
 						// TODO: Check authentication token.
@@ -165,7 +209,7 @@
 		// Create a new connection
 		// make_shared cannot call a private constructor; Session::find can.
 		auto session = shared_ptr<Session>(new Session(conn));
-		sessions.push_back(session);
+		Controller::getInstance().push_back(session);
 
 		return session;
 
@@ -248,20 +292,15 @@
 
 	void Session::send(const std::string &text) noexcept {
 
-		auto conn = this->conn;
-		ThreadPool::getInstance().push([conn,text](){
+		//debug("Sending ",text.size()," bytes to session ",id().c_str());
+		auto rc = mg_websocket_write(
+			conn, 
+			MG_WEBSOCKET_OPCODE_TEXT, 
+			text.c_str(), 
+			text.size()
+		);
 
-			//debug("Sending ",text.size()," bytes to session ",id().c_str());
-			auto rc = mg_websocket_write(
-				conn, 
-				MG_WEBSOCKET_OPCODE_TEXT, 
-				text.c_str(), 
-				text.size()
-			);
-
-			// FIX-ME: Handle return code on rc.
-
-		});
+		// FIX-ME: Handle return code on rc.
 
 	}
 
