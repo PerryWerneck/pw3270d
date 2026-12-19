@@ -112,7 +112,7 @@
 		}
 	
 #ifdef DEBUG
-		lib3270_screen_load_pattern(tn3270);
+		lib3270_screen_display_pattern(tn3270);
 #endif // DEBUG
 
 		cbk->update_viewsize = Session::update_viewsize;
@@ -120,7 +120,7 @@
 		cbk->check_policy = Session::check_policy;
 		cbk->cursor_move = Session::cursor_move;
 		cbk->screen_erase = Session::erase;
-		cbk->program_message_update = Session::update_program_message;
+		cbk->program_message = Session::update_program_message;
 
 		uuid_generate(uuid);
 
