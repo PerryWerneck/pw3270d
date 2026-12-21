@@ -21,6 +21,7 @@
  #include <udjat/defs.h>
  
  #include <session.h>
+ #include <keyboard.h>
  #include <udjat/tools/response.h>
  #include <udjat/tools/request.h>
  #include <udjat/tools/variant.h>
@@ -42,22 +43,6 @@
 // repeat: 0
 // shiftKey: 0
 
-	struct KeyboardEvent {
-		bool alt;
-		bool ctrl;
-		bool meta;
-		bool shift;
-		const char *key;
-		
-		KeyboardEvent(const Variant &v) : 
-			alt{v["altKey"].as_bool()},
-			ctrl{v["ctrlKey"].as_bool()},
-			meta{v["metaKey"].as_bool()},
-			shift{v["shiftKey"].as_bool()},
-			key{v["key"].c_str()} {
-		}
-
-	};
 
 	void Session::process(const Udjat::Request &request) noexcept {
 
@@ -75,7 +60,14 @@
 
 			} else if(!strcasecmp(event,"keydown")) {
 
+				Keyboard::Event kbd{request};
+				const auto &action = kbd.get_action();
+
 				debug(event,":\n",request.to_yaml().c_str());
+
+				if(action.activatable(tn3270)) {
+					action.activate(tn3270,"");
+				}
 
 			} else if(!strcasecmp(event,"keyup")) {
 
@@ -83,12 +75,13 @@
 
 			} else if(!strcasecmp(event,"keypress")) {
 
-				KeyboardEvent kbd{request};
+				Keyboard::Event kbd{request};
+				const auto &action = kbd.get_action();
 
 				debug(event,":\n",request.to_yaml().c_str());
 
-				if(!(kbd.alt||kbd.ctrl||kbd.key||kbd.meta)) {
-					debug("---------------> ",kbd.key);
+				if(action.activatable(tn3270)) {
+					action.activate(tn3270,"");
 				}
 
 			} else {
