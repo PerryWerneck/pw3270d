@@ -121,6 +121,8 @@
 		cbk->cursor_move = Session::cursor_move;
 		cbk->screen_erase = Session::erase;
 		cbk->program_message = Session::update_program_message;
+		cbk->session_active_state = Session::update_active_state;
+
 
 		uuid_generate(uuid);
 

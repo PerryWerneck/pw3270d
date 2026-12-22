@@ -152,4 +152,17 @@
 
 	}
 
+	void Session::update_active_state(H3270 *h3270, unsigned char on, const char *symbol) {
+
+		debug("Active state changes to '",symbol,"'");
+
+		exec(h3270,[symbol,on](Udjat::Response &response){
+			response["event"] = "active_state";
+			response["active"] = (bool) on;
+			response["symbol"] = symbol;
+		});
+		
+	}
+
+
  }

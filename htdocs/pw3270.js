@@ -2,6 +2,7 @@ class Session {
   constructor(canvas) {
     this.canvas = canvas;
     this.message = document.getElementById("message");
+    this.active_state = document.getElementById("active_state");
     this.uuid = null;
     this.error = null;
     this.socket = null;
@@ -393,6 +394,12 @@ class Session {
     }
   }
 
+  set_active_state({ symbol }) {
+    if (this.active_state) {
+      this.active_state.textContent = symbol ?? "";
+    }
+  }
+
   cursor_move({ row, col }) {
     this.cursor_row = Number(row);
     this.cursor_col = Number(col);
@@ -479,7 +486,7 @@ class Session {
   onMessage(event) {
     let payload;
     try {
-      console.log("pw3270: websocket message", event.data);
+      // console.log("pw3270: websocket message", event.data);
       payload = JSON.parse(event.data);
     } catch (error) {
       console.error("pw3270:", error);
@@ -509,6 +516,9 @@ class Session {
         break;
       case "program_message":
         this.program_message(data);
+        break;
+      case "active_state":
+        this.set_active_state(data);
         break;
       case "cursor_move":
         this.cursor_move(data);

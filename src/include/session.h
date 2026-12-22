@@ -57,6 +57,7 @@
 		static void cursor_move(H3270 *h3270, unsigned short row, unsigned short col);
 		static void erase(H3270 *session);
 		static void update_program_message(H3270 *session, LIB3270_MESSAGE id, const char *message);
+		static void update_active_state(H3270 *session, unsigned char on, const char *symbol);
 
 		void send(const std::string &text) noexcept;
 

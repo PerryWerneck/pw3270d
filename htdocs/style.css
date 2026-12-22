@@ -30,12 +30,17 @@ canvas {
 #oia {
   display: flex;
   flex-direction: row;
+  align-items: center;
   width: 100%;
   color: green;
   background-color: black;
   padding-top: 3px;
   gap: 3px;
   height: 1.5em;
+}
+
+#oia div {
+  vertical-align: middle;
 }
 
 #cus {
