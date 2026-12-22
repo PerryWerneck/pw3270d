@@ -36,16 +36,14 @@ canvas {
   background-color: black;
   padding-top: 3px;
   gap: 3px;
-  height: 1.5em;
 }
 
 #oia div {
   vertical-align: middle;
 }
 
-#cus {
-  width: 1ch;
-  border: 1px solid green;
+#active_state {
+  border: 1px solid darkgreen;
 }
 
 #message {

@@ -25,6 +25,7 @@
  #include <udjat/tools/singleton.h>
  #include <lib3270/screen.h>
  #include <lib3270/oia.h>
+ #include <lib3270.h>
  #include <civetweb.h>
  #include <ctime>
  #include <udjat/tools/string.h>
@@ -58,6 +59,8 @@
 		static void erase(H3270 *session);
 		static void update_program_message(H3270 *session, LIB3270_MESSAGE id, const char *message);
 		static void update_active_state(H3270 *session, unsigned char on, const char *symbol);
+		static void control_unit_state(H3270 *session, unsigned char on, const char *symbol);
+		static void session_ownership_state(H3270 *session, const LIB3270_CSTATE cstate, const char *symbol);
 
 		void send(const std::string &text) noexcept;
 

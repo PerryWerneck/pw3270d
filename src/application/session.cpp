@@ -122,7 +122,8 @@
 		cbk->screen_erase = Session::erase;
 		cbk->program_message = Session::update_program_message;
 		cbk->session_active_state = Session::update_active_state;
-
+		cbk->control_unit_state = Session::control_unit_state;
+		cbk->session_ownership_state = Session::session_ownership_state;
 
 		uuid_generate(uuid);
 
