@@ -110,7 +110,10 @@
 			const LIB3270_ACTION *action = get_action();
 			if(action) {
 				if(action->activatable(hSession)) {
-					return action->activate(hSession,"");
+					debug("Activating action '",action->name,"'");
+					int rc = action->activate(hSession,"");
+					debug("Action '",action->name,"' returned '",strerror(rc),"' (rc=",rc,")");
+					return rc;
 				}
 				return EPERM;
 			}
