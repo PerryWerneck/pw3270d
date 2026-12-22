@@ -21,12 +21,14 @@
  #include <udjat/defs.h>
  #include <udjat/tools/logger.h>
  #include <application.h>
+ #include <udjat/tools/configuration.h>
 
  using namespace Udjat;
 
  int main(int argc, char **argv) {
 
 #ifdef DEBUG
+	Config::allow_user_homedir(true);
 	Logger::verbosity(9);
 	Logger::console(true);
 #endif // DEBUG

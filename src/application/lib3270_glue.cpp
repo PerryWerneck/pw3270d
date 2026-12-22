@@ -99,7 +99,7 @@
 
 	void Session::update_screen(H3270 *h3270, const lib3270_screen_contents *contents) {
 
-//		debug("Screen updated");
+		debug("Screen updated at ",contents->row,",",contents->col);
 
 		exec(h3270,[contents](Udjat::Response &response){
 

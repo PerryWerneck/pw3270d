@@ -60,14 +60,7 @@
 
 			} else if(!strcasecmp(event,"keydown")) {
 
-				Keyboard::Event kbd{request};
-				const auto &action = kbd.get_action();
-
-				debug(event,":\n",request.to_yaml().c_str());
-
-				if(action.activatable(tn3270)) {
-					action.activate(tn3270,"");
-				}
+				Keyboard::Event{request}.activate(tn3270);
 
 			} else if(!strcasecmp(event,"keyup")) {
 
@@ -75,15 +68,8 @@
 
 			} else if(!strcasecmp(event,"keypress")) {
 
-				Keyboard::Event kbd{request};
-				const auto &action = kbd.get_action();
-
-				debug(event,":\n",request.to_yaml().c_str());
-
-				if(action.activatable(tn3270)) {
-					action.activate(tn3270,"");
-				}
-
+				Keyboard::Event{request}.activate(tn3270);
+	
 			} else {
 				Logger::String{
 					"Unknown event '",event,"' for session ",id().c_str(),"\n",request.to_yaml().c_str()
