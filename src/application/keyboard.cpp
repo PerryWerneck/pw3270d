@@ -74,7 +74,7 @@
 						if(!strcasecmp(action->name,new_mapping.c_str())) {
 							// Found mapping
 							emplace_back(event.code,action);
-							Logger::String{"Mapping key '",event.code,"' to action '",action->name,"'"}.info();
+							Logger::String{"Mapping key '",event.code,"' to action '",action->name,"'"}.trace();
 							return action;
 						}
 					}
