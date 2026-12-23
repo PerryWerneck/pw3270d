@@ -55,7 +55,7 @@
 		static void update_viewsize(H3270 *h3270, unsigned short rows, unsigned short cols);
 		static void update_screen(H3270 *h3270, const lib3270_screen_contents *out);
 		static int check_policy(H3270 *h3270, const char *name, int default_value);
-		static void cursor_move(H3270 *h3270, unsigned short row, unsigned short col);
+		static void cursor_move(H3270 *h3270, unsigned int baddr, unsigned char type, unsigned short row, unsigned short col);
 		static void erase(H3270 *session);
 		static void update_program_message(H3270 *session, LIB3270_MESSAGE id, const char *message);
 		static void update_active_state(H3270 *session, unsigned char on, const char *symbol);

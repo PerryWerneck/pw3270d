@@ -96,33 +96,50 @@ namespace pw3270d {
 			 });
 	}
 
+	static int load_screen_contents(H3270 *, const lib3270_screen_contents *contents, Udjat::Response *rsp) {
+		Udjat::Response &response = *rsp;		
+		response["char"] = contents->asc;
+		response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
+		response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
+		response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
+		response["background"] = color_names[lib3270_color_background(contents->attr)];
+		return 0;
+	}
+
 	void Session::update_screen(H3270 *h3270, const lib3270_screen_contents *contents) {
 
 //		debug("Screen updated at ", contents->row, ",", contents->col);
 
-		exec(h3270, [contents](Udjat::Response &response)
-			 {
-				 response["event"] = "screen_update";
-				 response["row"] = contents->row;
-				 response["col"] = contents->col;
-				 response["char"] = contents->asc;
-				 response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
-				 response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
-				 response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
-				 response["background"] = color_names[lib3270_color_background(contents->attr)];
-			 });
+		exec(h3270, [contents](Udjat::Response &response) {
+			response["event"] = "screen_update";
+			response["row"] = contents->row;
+			response["col"] = contents->col;
+			load_screen_contents(NULL,contents,&response);
+			// response["char"] = contents->asc;
+			// response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
+			// response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
+			// response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
+			// response["background"] = color_names[lib3270_color_background(contents->attr)];
+		});
 	}
 
-	void Session::cursor_move(H3270 *h3270, unsigned short row, unsigned short col) {
+	void Session::cursor_move(H3270 *h3270, unsigned int baddr, unsigned char, unsigned short row, unsigned short col) {
 
 		debug("Cursor moved");
 
-		exec(h3270, [row, col](Udjat::Response &response)
-			 {
-				 response["event"] = "cursor_move";
-				 response["row"] = row;
-				 response["col"] = col;
-			 });
+		exec(h3270, [h3270, row, col, baddr](Udjat::Response &response) {
+			lib3270_screen_enumerate_char(
+				h3270,
+				baddr,baddr+1,
+				(int(*)(H3270 *, const lib3270_screen_contents *, void *)) load_screen_contents,
+				&response
+			);
+			response["event"] = "cursor_move";
+			response["row"] = row;
+			response["col"] = col;
+
+			debug("\n-------------\n",response.to_yaml().c_str(),"\n");
+		});
 	}
 
 	void Session::erase(H3270 *h3270) {
