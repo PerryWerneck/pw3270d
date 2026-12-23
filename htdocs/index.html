@@ -12,14 +12,19 @@
 </head>
 <body>
   <main>
-    <h1>pw3270d</h1>
+    <!-- h1>pw3270d</h1 -->
     <div id="terminal">
       <canvas id="pw3270"></canvas>
       <div id="oia">
         <div id="active_state">&nbsp;</div>
         <div id="control_unit_state">&nbsp;</div>
+        <!-- lib3270_get_oia_box_solid = IN_3270 && !IN_SSCP -->
         <div id="session_ownership_state">&nbsp;</div>
-        <div id="message"></div>
+        <div id="message">❌ Starting</div>
+        <div id="ssl_state">&nbsp;</div>
+        <div id="luname">&nbsp;</div>
+        <!-- row/col -->
+        <div id="cursor_position">&nbsp;</div>
       </div>
     </div>
   </main>

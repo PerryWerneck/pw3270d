@@ -126,7 +126,6 @@ namespace pw3270d {
 	void Session::cursor_move(H3270 *h3270, unsigned int baddr, unsigned char, unsigned short row, unsigned short col) {
 
 		debug("Cursor moved");
-
 		exec(h3270, [h3270, row, col, baddr](Udjat::Response &response) {
 			lib3270_screen_enumerate_char(
 				h3270,
@@ -138,22 +137,22 @@ namespace pw3270d {
 			response["row"] = row;
 			response["col"] = col;
 
-			debug("\n-------------\n",response.to_yaml().c_str(),"\n");
 		});
+
 	}
 
 	void Session::erase(H3270 *h3270) {
 
 		debug("Erase");
+		exec(h3270, [](Udjat::Response &response) {
+			response["event"] = "erase"; 
+		});
 
-		exec(h3270, [](Udjat::Response &response)
-			 { response["event"] = "erase"; });
 	}
 
 	void Session::update_program_message(H3270 *h3270, LIB3270_MESSAGE id, const char *message) {
 
 		debug("Program message changes to '", message, "'");
-
 		exec(h3270, [message](Udjat::Response &response) {
 			response["event"] = "program_message";
 			response["message"] = message; 
@@ -193,5 +192,16 @@ namespace pw3270d {
 		});
 
 	}
+
+	void Session::luname(H3270 *h3270, const char *name) {
+
+		debug("Session luname changes to '", name, "'");
+		exec(h3270, [name](Udjat::Response &response) {
+			response["event"] = "luname";
+			response["name"] = name; 
+		});
+
+	}
+
 
 }

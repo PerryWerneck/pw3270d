@@ -192,6 +192,11 @@
 	}
 
 	void Application::ws_close(struct mg_connection *conn, Application *app) {
+		const struct mg_request_info *request_info = mg_get_request_info(conn);
+		Logger::String{
+				request_info->remote_addr," ",
+				request_info->local_uri," Closing session"
+		}.info();
 		Session::find(conn)->stop();
 	}
 }

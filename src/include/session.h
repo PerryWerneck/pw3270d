@@ -31,6 +31,7 @@
  #include <udjat/tools/string.h>
  #include <mutex>
  #include <memory>
+ #include <glib.h>
 
  namespace pw3270d {
 
@@ -38,7 +39,6 @@
 	private:
 
 		class Controller;
-
 		
 		std::recursive_mutex guard;
 
@@ -50,6 +50,7 @@
 
 		static void exec(H3270 *h3270, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept;
 		static void exec(H3270 *h3270, const std::function<void(Udjat::Response &response)> &callback) noexcept;
+		static gboolean cleanup(Session *session);
 
 		// lib3270 callbacks
 		static void update_viewsize(H3270 *h3270, unsigned short rows, unsigned short cols);
@@ -61,6 +62,7 @@
 		static void update_active_state(H3270 *session, unsigned char on, const char *symbol);
 		static void control_unit_state(H3270 *session, unsigned char on, const char *symbol);
 		static void session_ownership_state(H3270 *session, const LIB3270_CSTATE cstate, const char *symbol);
+		static void luname(H3270 *session, const char *name);
 
 		void send(const std::string &text) noexcept;
 

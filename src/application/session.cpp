@@ -76,6 +76,12 @@
 			return sessions.end();
 		}
 
+		inline void remove(Session *session) {
+			sessions.remove_if([session](std::shared_ptr<Session> ses){
+				return ses.get() == session;
+			});
+		}
+
 		void start() override {
 
 		}
@@ -124,6 +130,7 @@
 		cbk->session_active_state = Session::update_active_state;
 		cbk->control_unit_state = Session::control_unit_state;
 		cbk->session_ownership_state = Session::session_ownership_state;
+		cbk->luname = Session::luname;
 
 		uuid_generate(uuid);
 
@@ -318,8 +325,23 @@
 		return 0;
 	}
 
-	int Session::stop() noexcept {
+	gboolean Session::cleanup(Session *session) {
+		if(lib3270_get_task_count(session->tn3270))
+			return G_SOURCE_CONTINUE;
+		Controller::getInstance().remove(session);
+		return G_SOURCE_REMOVE;
+	}
 
+	int Session::stop() noexcept {
+		lock_guard<recursive_mutex> lock(guard);
+
+		// Disconnect session ...
+		lib3270_session_disconnect(tn3270);
+
+		// ... and clear UUID to avoid reuse
+		uuid_clear(uuid);
+		
+		g_idle_add((GSourceFunc) cleanup, this);
 		return 0;
 	}
 
