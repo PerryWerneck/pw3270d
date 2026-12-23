@@ -1,0 +1,53 @@
+#terminal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px;
+  background: black;
+}
+
+.pw3270-ime {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+canvas {
+  width: 100%;
+  font-family: "Roboto Mono", monospace;
+}
+
+#oia {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  color: green;
+  background-color: black;
+  padding-top: 3px;
+  gap: 3px;
+}
+
+#oia div {
+  vertical-align: middle;
+}
+
+#active_state {
+  border: 1px solid darkgreen;
+}
+
+#message {
+  display: block;
+  font-family: "Roboto Mono", monospace;
+  width: 40%;
+}
