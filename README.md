@@ -4,6 +4,7 @@ Web-based TN3270 emulator. `pw3270d` is an HTTP and WebSocket daemon that hosts 
 
 [![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue.svg)](https://www.gnu.org/licenses/lgpl-3.0)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
+[![build result](https://build.opensuse.org/projects/home:PerryWerneck:pw3270/packages/pw3270d/badge.svg?type=default)](https://build.opensuse.org/package/show/home:PerryWerneck:pw3270/pw3270d)
 
 The browser opens a page, the daemon creates a session, and a WebSocket carries screen updates one way and keyboard input the other. JSON replies use [JSend](https://github.com/omniti-labs/jsend).
 
