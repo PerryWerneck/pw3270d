@@ -1,0 +1,41 @@
+# This file is part of package pw3270d
+#
+# References:
+#
+#	http://www.freedesktop.org/software/systemd/man/systemd.service.html
+#
+[Unit]
+Description=@DESCRIPTION@
+Documentation=https://github.com/PerryWerneck/pw3270d
+Wants=network-online.target
+After=network-online.target nss-lookup.target
+
+[Service]
+Type=notify
+
+# Foreground process. libudjat sends READY=1 and the watchdog ping.
+# The -d flag forks away from the process systemd is watching.
+ExecStart=@BINDIR@/pw3270d
+ExecReload=/usr/bin/kill -HUP $MAINPID
+ExecStop=/usr/bin/kill -TERM $MAINPID
+
+Restart=on-failure
+RestartSec=10s
+WatchdogSec=120
+
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictRealtime=yes
+
+# Release builds create the libudjat data directory (certificate path).
+# ReadWritePaths=@DATADIR@
+
+[Install]
+WantedBy=multi-user.target

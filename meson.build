@@ -69,7 +69,8 @@ lib3270 = dependency(
     'product_title="@0@"'.format(project_description),
     'product_domain=@0@'.format(project_domain),
     'gtk_doc=disabled',
-    'doxygen=disabled'
+    'doxygen=disabled',
+    'introspection=disabled'
   ]
 )
 app_conf.set(
@@ -222,3 +223,25 @@ executable(
   dependencies: deps,
   include_directories: includes_dir
 )
+
+#
+# systemd unit. libudjat reports READY=1 and the watchdog ping.
+#
+if host_machine.system() == 'linux'
+  systemd = dependency('systemd', required: false)
+  if systemd.found()
+    unit_conf = configuration_data()
+    unit_conf.set('BINDIR', get_option('prefix') / get_option('bindir'))
+    unit_conf.set('DATADIR', get_option('prefix') / get_option('datadir') / meson.project_name())
+    unit_conf.set('DESCRIPTION', project_description)
+
+    configure_file(
+      input: 'system/pw3270d.service.in',
+      output: 'pw3270d.service',
+      configuration: unit_conf,
+      install: true,
+      install_dir: systemd.get_variable(pkgconfig: 'systemdsystemunitdir'),
+    )
+  endif
+endif
+

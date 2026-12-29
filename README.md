@@ -17,6 +17,7 @@ This is the web counterpart of the GTK [pw3270](https://github.com/PerryWerneck/
 - Keyboard input, including IME / dead-key composition
 - Optional TLS via OpenSSL
 - Udjat system-service integration (`-d` daemon mode, logging, configuration)
+- systemd unit (`pw3270d.service`, Type=notify) for start, stop, reload, and the watchdog
 
 Default listen address is `localhost:8370`. The daemon binds only to the loopback interface unless you change `listening-ports`.
 
@@ -91,7 +92,33 @@ Useful options (from Udjat):
 | `-d`, `--daemon` | Run in the background |
 | `-T`, `--timer SECONDS` | Exit after a timeout |
 
-On Linux, service install/start/stop is left to systemd; the binary does not register itself as a system service.
+## Service
+
+On Linux the binary leaves install and lifecycle to systemd. Meson installs `pw3270d.service` from `system/` when `pkg-config systemd` is available. libudjat has to be linked with libsystemd: the process stays in the foreground, sends `READY=1` when the main loop starts, and answers `WatchdogSec`. The unit starts that foreground process. `-d` forks and drops the readiness notification.
+
+```shell
+systemctl enable --now pw3270d.service
+systemctl status pw3270d.service
+systemctl reload pw3270d.service
+systemctl restart pw3270d.service
+systemctl stop pw3270d.service
+journalctl -u pw3270d.service -f
+```
+
+| Piece | Behavior |
+|-------|----------|
+| `Type=notify` | systemd waits until libudjat reports ready |
+| `WatchdogSec=120` | libudjat pings the watchdog while the loop is running |
+| `Restart=on-failure` | restart after a crash, 10 seconds later |
+| `ExecReload` | `SIGHUP` |
+| `ExecStop` | `SIGTERM` |
+| Install | `multi-user.target`, after `network-online.target` |
+
+`systemctl reload` re-reads `pw3270d.conf` and the `pw3270d.conf.d` drop-ins. Keyboard mappings and new TN3270 sessions use the new values. The listen address, document root, and CivetWeb features are read at process start, so those changes need `systemctl restart`.
+
+Logs go to syslog. On a system with journald, `journalctl -u pw3270d.service` shows them.
+
+The unit is sandboxed (`ProtectSystem=full`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`). The packaged data directory stays writable so a release build can create it. The listener stays on `localhost:8370` unless `listening-ports` says otherwise: [http://localhost:8370/](http://localhost:8370/).
 
 ## Configuration
 
@@ -233,6 +260,7 @@ po/              Translations (pt_BR)
 src/application/ Daemon, session, lib3270 glue, handlers
 src/include/     Public headers for this tree
 src/main.cpp     Entry point
+system/          systemd unit (`pw3270d.service`)
 subprojects/     Meson wraps (lib3270, libudjat, civetweb, uriparser)
 testscripts/     Manual HTTP / WebSocket checks
 ```
