@@ -90,6 +90,7 @@ libudjat = dependency(
     'enable_pugixml=false',
     'enable_vmdetect=false',
     'enable_dmiget=false',
+    'enable_docs=false'
   ],
 )
 
