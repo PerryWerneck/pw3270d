@@ -60,6 +60,20 @@ that hosts tn3270 sessions and serves a browser terminal
 
 This package contains the upstream branding for %{name}.
 
+%package apache
+Requires:		%{name}
+Requires(post):	apache2
+Supplements:	(%{name} and apache2)
+Summary:		Apache2 configuration files for %{name}
+Group:			Productivity/Networking/Web/Servers
+BuildArch:		noarch
+
+%description apache
+Web-based TN3270 emulator. `pw3270d` is an HTTP and WebSocket daemon 
+that hosts tn3270 sessions and serves a browser terminal
+
+This package contains the apache configuration for %{name}.
+
 %prep
 %autosetup
 %meson
@@ -88,6 +102,12 @@ css-html-js-minify --overwrite %{buildroot}/srv/www/htdocs/%{name}/
 %postun
 %service_del_postun %{name}.service
 
+%post apache
+a2enmod proxy
+a2enmod proxy_http 
+a2enmod proxy_wstunnel
+%restart_on_update apache2
+
 %files
 %defattr(-,root,root)
 %license LICENSE
@@ -101,13 +121,17 @@ css-html-js-minify --overwrite %{buildroot}/srv/www/htdocs/%{name}/
 %dir /usr/lib/firewalld
 %dir /usr/lib/firewalld/services
 %attr(0644,root,root) /usr/lib/firewalld/services/*
-
 %attr(0644,root,root) %{_unitdir}/%{name}.service
-%config(noreplace) %{_sysconfdir}/apache2/conf.d/%{name}.conf
 
 %files branding-upstream
 %defattr(-,root,root)
 /srv/www/htdocs/%{name}/*.html
 /srv/www/htdocs/%{name}/*.css
+
+%files apache
+%defattr(-,root,root)
+%dir /etc/apache2
+%dir /etc/apache2/conf.d
+%config(noreplace) %{_sysconfdir}/apache2/conf.d/%{name}.conf
 
 %changelog
