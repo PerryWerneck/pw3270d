@@ -18,6 +18,7 @@ This is the web counterpart of the GTK [pw3270](https://github.com/PerryWerneck/
 - Optional TLS via OpenSSL
 - Udjat system-service integration (`-d` daemon mode, logging, configuration)
 - systemd unit (`pw3270d.service`, Type=notify) for start, stop, reload, and the watchdog
+- firewalld service (`pw3270d.xml`) for TCP port 8370 when the listener is opened beyond loopback
 
 Default listen address is `localhost:8370`. The daemon binds only to the loopback interface unless you change `listening-ports`.
 
@@ -119,6 +120,13 @@ journalctl -u pw3270d.service -f
 Logs go to syslog. On a system with journald, `journalctl -u pw3270d.service` shows them.
 
 The unit is sandboxed (`ProtectSystem=full`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`). The packaged data directory stays writable so a release build can create it. The listener stays on `localhost:8370` unless `listening-ports` says otherwise: [http://localhost:8370/](http://localhost:8370/).
+
+Meson also installs the firewalld service `pw3270d.xml` from `system/`. Loopback traffic does not need it. After `listening-ports` is opened on a public address:
+
+```shell
+firewall-cmd --permanent --add-service=pw3270d
+firewall-cmd --reload
+```
 
 ## Configuration
 
@@ -260,7 +268,7 @@ po/              Translations (pt_BR)
 src/application/ Daemon, session, lib3270 glue, handlers
 src/include/     Public headers for this tree
 src/main.cpp     Entry point
-system/          systemd unit (`pw3270d.service`)
+system/          systemd unit and firewalld service
 subprojects/     Meson wraps (lib3270, libudjat, civetweb, uriparser)
 testscripts/     Manual HTTP / WebSocket checks
 ```

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>pw3270d</short>
+  <description>Web-based TN3270 emulator. HTTP and WebSocket daemon that hosts lib3270 sessions and serves a browser terminal. Opens TCP port 8370.</description>
+  <port protocol="tcp" port="8370"/>
+</service>

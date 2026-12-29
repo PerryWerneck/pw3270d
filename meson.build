@@ -226,6 +226,7 @@ executable(
 
 #
 # systemd unit. libudjat reports READY=1 and the watchdog ping.
+# firewalld service definition for TCP 8370 (HTTP / WebSocket).
 #
 if host_machine.system() == 'linux'
   systemd = dependency('systemd', required: false)
@@ -243,5 +244,11 @@ if host_machine.system() == 'linux'
       install_dir: systemd.get_variable(pkgconfig: 'systemdsystemunitdir'),
     )
   endif
+
+  install_data(
+    'system/pw3270d.xml',
+    install_dir: get_option('prefix') / 'lib' / 'firewalld' / 'services',
+  )
 endif
+
 
