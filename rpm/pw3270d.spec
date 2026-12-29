@@ -122,6 +122,8 @@ a2enmod proxy_wstunnel
 %dir /usr/lib/firewalld/services
 %attr(0644,root,root) /usr/lib/firewalld/services/*
 %attr(0644,root,root) %{_unitdir}/%{name}.service
+%dir %{_sysconfdir}/%{name}.conf.d
+%config(noreplace) %{_sysconfdir}/%{name}.conf.d/00-defaults.conf
 
 %files branding-upstream
 %defattr(-,root,root)

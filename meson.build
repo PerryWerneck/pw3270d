@@ -255,6 +255,11 @@ if host_machine.system() == 'linux'
     rename: 'pw3270d.conf',
     install_dir: get_option('sysconfdir') / 'apache2' / 'conf.d',
   )
+
+  install_data(
+    'conf/00-defaults.conf',
+    install_dir: get_option('sysconfdir') / (meson.project_name() + '.conf.d'),
+  )
 endif
 
 

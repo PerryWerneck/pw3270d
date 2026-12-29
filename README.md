@@ -150,7 +150,7 @@ Settings use libeconf-style files named after the binary (`pw3270d.conf` / `pw32
 - `/etc/pw3270d.conf` and `/etc/pw3270d.conf.d/`
 - `~/.local/etc/pw3270d.conf.d/` when user configuration is enabled (debug builds)
 
-`conf/00-defaults.conf` in this tree is a sample drop-in.
+`conf/00-defaults.conf` is installed as `/etc/pw3270d.conf.d/00-defaults.conf`.
 
 ### Host session (`[tn3270-session]`)
 
