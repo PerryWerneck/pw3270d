@@ -213,11 +213,27 @@
 				"ssl_certificate", ssl_cert_file.c_str(),
 				NULL
 			};
+		
+			{
+				struct mg_error_data error_data;
+				memset(&error_data,0,sizeof(error_data));
 
-			civetweb.ctx = mg_start(&callbacks, this, options);
+				struct mg_init_data init_data;
+				memset(&init_data,0,sizeof(init_data));
 
-			if (civetweb.ctx == NULL) {
-				throw runtime_error("mg_start failed.");
+				init_data.callbacks = &callbacks;
+				init_data.user_data = this;
+				init_data.configuration_options = options;
+
+				char err_buf[256] = {0};
+				error_data.text = err_buf;
+				error_data.text_buffer_size = sizeof(err_buf);
+
+				civetweb.ctx = mg_start2(&init_data, &error_data);
+
+				if (civetweb.ctx == NULL) {
+					throw runtime_error(err_buf);
+				}
 			}
 
 			Logger::String{"Listening on ",mg_get_option(civetweb.ctx,"listening_ports")}.info("civetweb");

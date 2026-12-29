@@ -33,5 +33,15 @@
 	Logger::console(true);
 #endif // DEBUG
 	
-	return pw3270d::Application(argc,argv).run();
+	try {
+
+		return pw3270d::Application(argc,argv).run();
+
+	} catch(const std::exception &e) {
+
+		Logger::String{e.what()}.error(PACKAGE_NAME);
+	}
+
+	return -1;
+	
  }
