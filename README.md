@@ -19,6 +19,7 @@ This is the web counterpart of the GTK [pw3270](https://github.com/PerryWerneck/
 - Udjat system-service integration (`-d` daemon mode, logging, configuration)
 - systemd unit (`pw3270d.service`, Type=notify) for start, stop, reload, and the watchdog
 - firewalld service (`pw3270d.xml`) for TCP port 8370 when the listener is opened beyond loopback
+- Apache configuration (`pw3270d.conf`) that serves `/pw3270d/` from `/srv/www/htdocs/pw3270d` and proxies `/pw3270/` (HTTP and WebSocket) to the daemon
 
 Default listen address is `localhost:8370`. The daemon binds only to the loopback interface unless you change `listening-ports`.
 
@@ -127,6 +128,19 @@ Meson also installs the firewalld service `pw3270d.xml` from `system/`. Loopback
 firewall-cmd --permanent --add-service=pw3270d
 firewall-cmd --reload
 ```
+
+### Apache reverse proxy
+
+`system/pw3270d.conf` is installed as `/etc/apache2/conf.d/pw3270d.conf`. Apache serves the packaged pages from `/srv/www/htdocs/pw3270d` at `/pw3270d/` and proxies the session API and WebSocket (`/pw3270/session`, `/pw3270/ws/{uuid}`) to `http://127.0.0.1:8370`. The daemon can stay bound to loopback.
+
+Enable `proxy`, `proxy_http`, and `proxy_wstunnel` (on openSUSE, add them to `APACHE_MODULES` in `/etc/sysconfig/apache2`) and reload Apache:
+
+```shell
+systemctl reload apache2
+```
+
+Then open [http://localhost/pw3270d/](http://localhost/pw3270d/). The page still posts to `/pw3270/session` and opens `ws://` or `wss://` `/pw3270/ws/{uuid}` on the same host.
+
 
 ## Configuration
 
@@ -268,7 +282,7 @@ po/              Translations (pt_BR)
 src/application/ Daemon, session, lib3270 glue, handlers
 src/include/     Public headers for this tree
 src/main.cpp     Entry point
-system/          systemd unit and firewalld service
+system/          systemd unit, firewalld service, and Apache reverse proxy
 subprojects/     Meson wraps (lib3270, libudjat, civetweb, uriparser)
 testscripts/     Manual HTTP / WebSocket checks
 ```

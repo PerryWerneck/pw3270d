@@ -1,0 +1,9 @@
+-------------------------------------------------------------------
+Tue Dec 29 12:51:54 UTC 2026 - Perry Werneck <perry.werneck@gmail.com>
+
+- Fix branding Supplements, Requires and Conflicts for rpmlint
+
+-------------------------------------------------------------------
+Wed Dec 23 19:07:52 UTC 2026 - Perry Werneck <perry.werneck@gmail.com>
+
+- First build on obs 

@@ -249,6 +249,13 @@ if host_machine.system() == 'linux'
     'system/pw3270d.xml',
     install_dir: get_option('prefix') / 'lib' / 'firewalld' / 'services',
   )
+
+  install_data(
+    'system/apache.conf',
+    rename: 'pw3270d.conf',
+    install_dir: get_option('sysconfdir') / 'apache2' / 'conf.d',
+  )
 endif
+
 
 
