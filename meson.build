@@ -58,7 +58,7 @@ app_conf.set('PACKAGE_VERSION_MICRO', pkg_micro_version)
 #
 # i18n
 #
-subdir('po')
+#subdir('po')
 
 lib3270 = dependency(
   'lib3270', 
@@ -68,6 +68,8 @@ lib3270 = dependency(
     'product_name="@0@"'.format(product_name),
     'product_title="@0@"'.format(project_description),
     'product_domain=@0@'.format(project_domain),
+    'gtk_doc=disabled',
+    'doxygen=disabled'
   ]
 )
 app_conf.set(
