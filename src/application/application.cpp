@@ -141,10 +141,14 @@
 #ifdef DEBUG
 				"./htdocs"
 #else
-				DataDir{"htdocs"}.c_str()
+				""
 #endif
 			};
 
+			if(document_root.empty()) {
+				document_root.assign(DataDir{"htdocs"}.c_str());
+			}
+				
 			// Resolve real path for document_root
 			{
 				auto path = File::Path{document_root.c_str()}.realpath();
@@ -196,9 +200,15 @@
 #ifdef DEBUG
 				"./certs/server.pem"
 #else
-				String{DataDir{"certs"}.c_str(),"server.pem"}.c_str()
+				""
 #endif
 			};
+
+			if(ssl_cert_file.empty()) {
+				ssl_cert_file.assign(String{DataDir{"certs"}.c_str(),"server.pem"}.c_str());
+			}
+
+			Logger::String{"Using certificate '",ssl_cert_file.c_str(),"'"}.info(PACKAGE_NAME);
 
 			const char *options[] = {
 				"listening_ports",listening_ports.c_str(),

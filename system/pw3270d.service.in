@@ -35,7 +35,7 @@ ProtectKernelTunables=yes
 RestrictRealtime=yes
 
 # Release builds create the libudjat data directory (certificate path).
-# ReadWritePaths=@DATADIR@
+ReadWritePaths=@DATADIR@
 
 [Install]
 WantedBy=multi-user.target
