@@ -196,7 +196,7 @@
 #ifdef DEBUG
 				"./certs/server.pem"
 #else
-				DataDir{"certs/server.pem"}.c_str()
+				String{DataDir{"certs"}.c_str(),"server.pem"}.c_str()
 #endif
 			};
 
