@@ -52,3 +52,37 @@ canvas {
   font-family: "Roboto Mono", monospace;
   width: 40%;
 }
+
+#bottom-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+#bottom-bar .pf-row {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+
+#bottom-bar button {
+  font-family: "Roboto Mono", monospace;
+  font-size: 0.8em;
+  padding: 4px 0;
+  color: green;
+  background: black;
+  border: 1px solid darkgreen;
+  cursor: pointer;
+  user-select: none;
+}
+
+#bottom-bar button:hover,
+#bottom-bar button:focus-visible {
+  color: lime;
+  border-color: lime;
+}
+
+#bottom-bar button:active {
+  background: #003300;
+}

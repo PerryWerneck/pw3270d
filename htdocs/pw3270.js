@@ -41,6 +41,7 @@ class Session {
     window.addEventListener("keydown", (event) => this._post_keyboard(event));
     window.addEventListener("keyup", (event) => this._post_keyboard(event));
     window.addEventListener("keypress", (event) => this._post_keyboard(event));
+    this._bind_actions();
     this._ime.focus();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => this.set_metrics(this.rows, this.cols));
@@ -120,6 +121,42 @@ class Session {
       rows: this.rows,
       cols: this.cols
     }));
+  }
+
+  _post_action(name, arg) {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    this.socket.send(JSON.stringify({
+      event: "action",
+      name: name,
+      arg: arg
+    }));
+  }
+
+  _bind_actions() {
+    const bar = document.getElementById("bottom-bar");
+    if (!bar) {
+      return;
+    }
+    bar.addEventListener("mousedown", (event) => {
+      if (event.target.closest("button[data-action]")) {
+        event.preventDefault();
+      }
+    });
+    bar.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) {
+        return;
+      }
+      const name = button.dataset.action;
+      const numeric = Number(button.dataset.arg);
+      const arg = Number.isFinite(numeric) ? numeric : button.dataset.arg;
+      this._post_action(name, arg);
+      if (this._ime) {
+        this._ime.focus();
+      }
+    });
   }
 
   _create_ime() {

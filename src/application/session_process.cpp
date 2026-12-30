@@ -72,6 +72,7 @@
 	
 			} else if(!strcasecmp(event,"action")) {
 
+				debug("Action request ",request["name"].c_str(),"(",request["arg"].c_str(),"):\n",request.to_yaml().c_str());
 				action(
 					request["name"].c_str(),
 					request["arg"].c_str()
