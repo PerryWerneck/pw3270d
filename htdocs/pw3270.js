@@ -14,9 +14,6 @@ class Session {
     this.fontHeight = 0;
     this.cursor_row = 0;
     this.cursor_col = 0;
-    this.cursor_char = " ";
-    this.cursor_foreground = "green";
-    this.cursor_background = "white";
     this.cursor_height = 3;
     this.cursor_visible = false;
     this._cursorOn = true;
@@ -350,7 +347,7 @@ class Session {
 
     const { row, col } = this._cursorPainted;
     this._cursorPainted = null;
-    this._draw_glyph(row, col, this.cursor_char, this.cursor_foreground, this.cursor_background);
+    this._invert_cell(row, col);
   }
 
   _blink_cursor() {
@@ -370,17 +367,11 @@ class Session {
     const text = char == null ? "" : String(char);
     const length = Math.max(text.length, 1);
     for (let offset = 0; offset < length; offset++) {
-      const cellChar = text[offset] ?? "";
       this._glyphs.set(this._glyph_key(row, col + offset), {
-        char: cellChar,
+        char: text[offset] ?? "",
         foreground,
         background
       });
-      if (this.cursor_row === row && this.cursor_col === col + offset) {
-        this.cursor_char = cellChar;
-        this.cursor_foreground = foreground || "green";
-        this.cursor_background = background || "white";
-      }
     }
 
     const painted = this._cursorPainted;
@@ -426,13 +417,10 @@ class Session {
     }
   }
 
-  cursor_move({ row, col, char, foreground, background }) {
+  cursor_move({ row, col }) {
     this._hide_cursor();
     this.cursor_row = Number(row);
     this.cursor_col = Number(col);
-    this.cursor_char = char == null ? " " : String(char);
-    this.cursor_foreground = foreground || "white";
-    this.cursor_background = background || "green";
     this.cursor_visible = true;
     this._cursorOn = true;
     this._show_cursor();
@@ -448,9 +436,6 @@ class Session {
     ctx.restore();
     this._glyphs.clear();
     this._cursorPainted = null;
-    this.cursor_char = " ";
-    this.cursor_foreground = "green";
-    this.cursor_background = "white";
     this._show_cursor();
   }
 
