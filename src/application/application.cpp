@@ -277,6 +277,12 @@
 
 		}
 
+		Logger::String{
+			"Sessions will connect to '",
+			Config::Value<String>{"tn3270-session","url","${LIB3270_DEFAULT_HOST}"}.expand().c_str(),
+			"'"
+		}.info();
+
 		Session::initialize();
 		
 	}

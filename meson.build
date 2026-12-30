@@ -258,6 +258,7 @@ if host_machine.system() == 'linux'
 
   install_data(
     'conf/00-defaults.conf',
+    'conf/10-keyboard.conf',
     install_dir: get_option('sysconfdir') / (meson.project_name() + '.conf.d'),
   )
 endif

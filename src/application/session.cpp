@@ -109,7 +109,7 @@
 
 		lib3270_host_set_url(
 			tn3270,
-			Config::Value<string>{"tn3270-session","url",""}.c_str()
+			Config::Value<String>{"tn3270-session","url","${LIB3270_DEFAULT_HOST}"}.expand().c_str()
 		);
 
 		lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(lib3270_session_callbacks));
