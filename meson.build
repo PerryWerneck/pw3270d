@@ -261,6 +261,38 @@ if host_machine.system() == 'linux'
     'conf/10-keyboard.conf',
     install_dir: get_option('sysconfdir') / (meson.project_name() + '.conf.d'),
   )
+
+  install_data(
+    'htdocs/index.html',
+    'htdocs/pw3270.js',
+    'htdocs/style.css',
+    install_dir: '/srv/www/htdocs' / (meson.project_name()),
+  )
+
+  scour = find_program('scour', required: false)
+	if scour.found()
+
+		custom_target(
+			'icon',
+			command: [ 
+				scour,
+				meson.project_source_root() + '/htdocs/icon.svg',
+				'icon.svg',
+			],
+			output: 'icon.svg',
+			install: true,
+			install_dir: '/srv/www/htdocs' / (meson.project_name()),
+		)
+
+  else
+
+    install_data(
+      'htdocs/icon.svg',
+			install_dir: '/srv/www/htdocs' / (meson.project_name()),
+    )
+
+  endif
+
 endif
 
 

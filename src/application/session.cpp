@@ -172,7 +172,6 @@
 					session->activity = time(0);
 					return session;
 				}
-
 			}
 
 			// Search by UUID
