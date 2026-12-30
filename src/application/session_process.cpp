@@ -70,6 +70,13 @@
 
 				Keyboard::Event{request}.activate(tn3270);
 	
+			} else if(!strcasecmp(event,"action")) {
+
+				action(
+					request["name"].c_str(),
+					request["arg"].c_str()
+				);
+
 			} else {
 				Logger::String{
 					"Unknown event '",event,"' for session ",id().c_str(),"\n",request.to_yaml().c_str()

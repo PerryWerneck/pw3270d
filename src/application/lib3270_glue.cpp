@@ -25,6 +25,7 @@
 #include <lib3270/screen.h>
 #include <lib3270/colors.h>
 #include <lib3270/oia.h>
+#include <lib3270/actions.h>
 #include <udjat/tools/configuration.h>
 
 using namespace Udjat;
@@ -200,6 +201,16 @@ namespace pw3270d {
 			response["event"] = "luname";
 			response["name"] = name; 
 		});
+
+	}
+
+	void Session::action(const char *name, const char *arg) {
+
+		int rc = lib3270_action_activate_by_name(tn3270,name,arg);
+		if(!rc) {
+			return;
+		}
+		Logger::String{"Action '",name,"' with arguments '",arg,"' failed with '",strerror(rc),"' (rc=",rc,")"}.error();
 
 	}
 

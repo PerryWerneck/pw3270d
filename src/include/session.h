@@ -91,6 +91,7 @@
 		static std::shared_ptr<Session> find(struct mg_connection *conn = nullptr);
 
 		void process(const Udjat::Request &request) noexcept;
+		void action(const char *name, const char *arg = "");
 		void ready() noexcept;
 
 		inline H3270 * lib3270_session() const noexcept {
