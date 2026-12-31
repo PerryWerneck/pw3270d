@@ -112,7 +112,7 @@
 			Config::Value<String>{"tn3270-session","url","${LIB3270_DEFAULT_HOST}"}.expand().c_str()
 		);
 
-		lib3270_session_callbacks *cbk = lib3270_get_session_callbacks(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(lib3270_session_callbacks));
+		lib3270_session_callbacks *cbk = lib3270_session_callbacks_get(tn3270,STRINGIZE_VALUE_OF(LIB3270_REVISION),sizeof(lib3270_session_callbacks));
 		if(!cbk) {
 			throw runtime_error(_("Unable to get lib3270 session callbacks"));
 		}
@@ -302,14 +302,36 @@
 	void Session::send(const std::string &text) noexcept {
 
 		//debug("Sending ",text.size()," bytes to session ",id().c_str());
-		auto rc = mg_websocket_write(
-			conn, 
-			MG_WEBSOCKET_OPCODE_TEXT, 
-			text.c_str(), 
-			text.size()
-		);
+		const struct mg_request_info *request_info = mg_get_request_info(conn);
+		const char *ptr = text.c_str();
+		size_t len = text.size();
 
-		// FIX-ME: Handle return code on rc.
+		mg_lock_connection(conn);
+		while(len) {
+			auto rc = mg_websocket_write(
+				conn, 
+				MG_WEBSOCKET_OPCODE_TEXT, 
+				ptr, 
+				len
+			);
+			if(rc < 0) {
+				Logger::String{
+					request_info->remote_addr," ",request_info->local_uri,": Error sending websocket data"
+				}.error();
+				stop();
+				break;
+			} else if(rc == 0) {
+				Logger::String{
+					request_info->remote_addr," ",request_info->local_uri,": Connection closed"
+				}.error();
+				stop();
+				break;
+			} else {
+				len -= rc;
+				ptr += rc;
+			}
+		}
+		mg_unlock_connection(conn);
 
 	}
 
@@ -334,10 +356,13 @@
 	int Session::stop() noexcept {
 		lock_guard<recursive_mutex> lock(guard);
 
-		// Disconnect session ...
+		// Reset callback table ...
+		lib3270_session_callbacks_reset(tn3270);
+
+		// ... disconnect session ...
 		lib3270_session_disconnect(tn3270);
 
-		// ... and clear UUID to avoid reuse
+		// ... clear UUID to avoid reuse ...
 		uuid_clear(uuid);
 		
 		g_idle_add((GSourceFunc) cleanup, this);

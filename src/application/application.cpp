@@ -74,7 +74,7 @@
 	
 	Application::Application(int argc, char **argv) : Udjat::SystemService(argc,argv) {
 
-		// Setup civetweb
+		// Setup glib mainloop
 		g_main_context_get_thread_default();
 
 		// Init library
@@ -403,12 +403,12 @@
 	HTTP::StatusCode Application::send(HTTP::StatusCode code, struct mg_connection *conn, const Udjat::Response &response) {
 
 		if(Logger::enabled(Logger::Debug)) {
-				const struct mg_request_info *request_info = mg_get_request_info(conn);
-				Logger::String{
-						request_info->remote_addr," ",
-						request_info->local_uri," Sending response ",
-						code
-				}.info();
+			const struct mg_request_info *request_info = mg_get_request_info(conn);
+			Logger::String{
+					request_info->remote_addr," ",
+					request_info->local_uri," Sending response ",
+					code
+			}.info();
 		}
 
 		string payload;

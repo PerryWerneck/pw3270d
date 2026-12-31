@@ -167,7 +167,7 @@ namespace pw3270d {
 		exec(h3270, [symbol, on](Udjat::Response &response) {
 			response["event"] = "active_state";
 			response["active"] = (bool) on;
-			response["symbol"] = (on ? "4" : " "); 
+			response["symbol"] = (on ? "4" : "\u00A0"); 
 		});
 
 	}
