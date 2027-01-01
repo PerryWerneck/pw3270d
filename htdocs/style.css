@@ -1,10 +1,14 @@
+body {
+  background-color: #080808;
+  color: darkgreen;
+}
+
 #workspace {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 3px;
-  background-color: #080808;
 }
 
 #terminal {
@@ -75,6 +79,7 @@ canvas {
   width: 18em;
   background: black;
   color: green;
+  font-size: 14px;
 }
 
 #keypad .keypad-row {
