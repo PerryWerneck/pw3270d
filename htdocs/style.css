@@ -1,7 +1,18 @@
+#workspace {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 3px;
+  background-color: #080808;
+}
+
 #terminal {
   position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1 1 24em;
+  min-width: 0;
   gap: 1px;
   padding: 3px;
   background: black;
@@ -67,7 +78,8 @@ canvas {
   gap: 4px;
 }
 
-#bottom-bar button {
+#bottom-bar button,
+#keypad button {
   font-family: "Roboto Mono", monospace;
   font-size: 0.8em;
   padding: 4px 0;
@@ -79,11 +91,77 @@ canvas {
 }
 
 #bottom-bar button:hover,
-#bottom-bar button:focus-visible {
+#bottom-bar button:focus-visible,
+#keypad button:hover,
+#keypad button:focus-visible {
   color: lime;
   border-color: lime;
 }
 
-#bottom-bar button:active {
+#bottom-bar button:active,
+#keypad button:active {
   background: #003300;
+}
+
+#keypad {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  width: 18em;
+  background: black;
+  color: green;
+}
+
+#keypad .keypad-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+#keypad button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 2.2em;
+  width: 100%;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+#keypad .col-2 {
+  grid-column: span 2;
+}
+
+#keypad .col-3 {
+  grid-column: span 3;
+}
+
+#keypad .col-6 {
+  grid-column: span 6;
+}
+
+#keypad .center-third {
+  grid-column: 3 / span 2;
+}
+
+#keypad .material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.35em;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+  -webkit-font-smoothing: antialiased;
 }

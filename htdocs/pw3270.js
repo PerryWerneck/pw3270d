@@ -135,16 +135,16 @@ class Session {
   }
 
   _bind_actions() {
-    const bar = document.getElementById("bottom-bar");
-    if (!bar) {
+    const root = document.getElementById("workspace") || document.getElementById("bottom-bar");
+    if (!root) {
       return;
     }
-    bar.addEventListener("mousedown", (event) => {
-      if (event.target.closest("button[data-action]")) {
+    root.addEventListener("mousedown", (event) => {
+      if (event.target.closest("button")) {
         event.preventDefault();
       }
     });
-    bar.addEventListener("click", (event) => {
+    root.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-action]");
       if (!button) {
         return;

@@ -8,53 +8,117 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0&display=block" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="pw3270.js" defer></script>
 </head>
 <body>
   <main>
     <h1 id="title">3270 Terminal</h1>
-    <div id="terminal">
-      <canvas id="pw3270"></canvas>
-      <div id="oia">
-        <div id="active_state">&nbsp;</div>
-        <div id="control_unit_state">&nbsp;</div>
-        <!-- lib3270_get_oia_box_solid = IN_3270 && !IN_SSCP -->
-        <div id="session_ownership_state">&nbsp;</div>
-        <div id="message">❌ Starting</div>
-        <div id="ssl_state">&nbsp;</div>
-        <div id="luname">&nbsp;</div>
-        <!-- row/col -->
-        <div id="cursor_position">&nbsp;</div>
-      </div>
-      <div id="bottom-bar">
-        <div class="pf-row">
-          <button type="button" data-action="pf" data-arg="1">PF1</button>
-          <button type="button" data-action="pf" data-arg="2">PF2</button>
-          <button type="button" data-action="pf" data-arg="3">PF3</button>
-          <button type="button" data-action="pf" data-arg="4">PF4</button>
-          <button type="button" data-action="pf" data-arg="5">PF5</button>
-          <button type="button" data-action="pf" data-arg="6">PF6</button>
-          <button type="button" data-action="pf" data-arg="7">PF7</button>
-          <button type="button" data-action="pf" data-arg="8">PF8</button>
-          <button type="button" data-action="pf" data-arg="9">PF9</button>
-          <button type="button" data-action="pf" data-arg="10">PF10</button>
-          <button type="button" data-action="pf" data-arg="11">PF11</button>
-          <button type="button" data-action="pf" data-arg="12">PF12</button>
+    <div id="workspace">
+      <div id="terminal">
+        <canvas id="pw3270"></canvas>
+        <div id="oia">
+          <div id="active_state">&nbsp;</div>
+          <div id="control_unit_state">&nbsp;</div>
+          <!-- lib3270_get_oia_box_solid = IN_3270 && !IN_SSCP -->
+          <div id="session_ownership_state">&nbsp;</div>
+          <div id="message">❌ Starting</div>
+          <div id="ssl_state">&nbsp;</div>
+          <div id="luname">&nbsp;</div>
+          <!-- row/col -->
+          <div id="cursor_position">&nbsp;</div>
         </div>
-        <div class="pf-row">
-          <button type="button" data-action="pf" data-arg="13">PF13</button>
-          <button type="button" data-action="pf" data-arg="14">PF14</button>
-          <button type="button" data-action="pf" data-arg="15">PF15</button>
-          <button type="button" data-action="pf" data-arg="16">PF16</button>
-          <button type="button" data-action="pf" data-arg="17">PF17</button>
-          <button type="button" data-action="pf" data-arg="18">PF18</button>
-          <button type="button" data-action="pf" data-arg="19">PF19</button>
-          <button type="button" data-action="pf" data-arg="20">PF20</button>
-          <button type="button" data-action="pf" data-arg="21">PF21</button>
-          <button type="button" data-action="pf" data-arg="22">PF22</button>
-          <button type="button" data-action="pf" data-arg="23">PF23</button>
-          <button type="button" data-action="pf" data-arg="24">PF24</button>
+        <div id="bottom-bar">
+          <div class="pf-row">
+            <button type="button" data-action="pf" data-arg="1">PF1</button>
+            <button type="button" data-action="pf" data-arg="2">PF2</button>
+            <button type="button" data-action="pf" data-arg="3">PF3</button>
+            <button type="button" data-action="pf" data-arg="4">PF4</button>
+            <button type="button" data-action="pf" data-arg="5">PF5</button>
+            <button type="button" data-action="pf" data-arg="6">PF6</button>
+            <button type="button" data-action="pf" data-arg="7">PF7</button>
+            <button type="button" data-action="pf" data-arg="8">PF8</button>
+            <button type="button" data-action="pf" data-arg="9">PF9</button>
+            <button type="button" data-action="pf" data-arg="10">PF10</button>
+            <button type="button" data-action="pf" data-arg="11">PF11</button>
+            <button type="button" data-action="pf" data-arg="12">PF12</button>
+          </div>
+          <div class="pf-row">
+            <button type="button" data-action="pf" data-arg="13">PF13</button>
+            <button type="button" data-action="pf" data-arg="14">PF14</button>
+            <button type="button" data-action="pf" data-arg="15">PF15</button>
+            <button type="button" data-action="pf" data-arg="16">PF16</button>
+            <button type="button" data-action="pf" data-arg="17">PF17</button>
+            <button type="button" data-action="pf" data-arg="18">PF18</button>
+            <button type="button" data-action="pf" data-arg="19">PF19</button>
+            <button type="button" data-action="pf" data-arg="20">PF20</button>
+            <button type="button" data-action="pf" data-arg="21">PF21</button>
+            <button type="button" data-action="pf" data-arg="22">PF22</button>
+            <button type="button" data-action="pf" data-arg="23">PF23</button>
+            <button type="button" data-action="pf" data-arg="24">PF24</button>
+          </div>
+        </div>
+      </div>
+      <div id="keypad">
+        <div class="keypad-row">
+          <button type="button" class="col-2 center-third" data-action="ArrowUp" title="Up" aria-label="Up">
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_up</span>
+          </button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-2" data-action="ArrowLeft" title="Left" aria-label="Left">
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_left</span>
+          </button>
+          <button type="button" class="col-2" data-action="first-field" title="First field" aria-label="First field">
+            <span class="material-symbols-outlined" aria-hidden="true">first_page</span>
+          </button>
+          <button type="button" class="col-2" data-action="ArrowRight" title="Right" aria-label="Right">
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_right</span>
+          </button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-2 center-third" data-action="ArrowDown" title="Down" aria-label="Down">
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+          </button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-2" data-action="pa1">PA1</button>
+          <button type="button" class="col-2" data-action="pa2">PA2</button>
+          <button type="button" class="col-2" data-action="pa3">PA3</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-3" data-action="previous-field" title="Previous field" aria-label="Previous field">
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_tab_rtl</span>
+          </button>
+          <button type="button" class="col-3" data-action="next-field" title="Next field" aria-label="Next field">
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_tab</span>
+          </button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-3" data-action="clear">Clear</button>
+          <button type="button" class="col-3" data-action="kybdreset">Reset</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-3" data-action="erase-eof">Erase EOF</button>
+          <button type="button" class="col-3" data-action="erase-input">Erase Input</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-3" data-action="attn">Attn</button>
+          <button type="button" class="col-3" data-action="break">Break</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-3" data-action="dup">Dup</button>
+          <button type="button" class="col-3" data-action="sysreq">Sys Req</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-3" data-action="fieldmark">Field Mark</button>
+          <button type="button" class="col-3">Script</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="col-6" data-action="enter" title="Enter" aria-label="Enter">
+            <span class="material-symbols-outlined" aria-hidden="true">check</span>
+          </button>
         </div>
       </div>
     </div>

@@ -72,11 +72,18 @@
 	
 			} else if(!strcasecmp(event,"action")) {
 
-				debug("Action request ",request["name"].c_str(),"(",request["arg"].c_str(),"):\n",request.to_yaml().c_str());
-				action(
-					request["name"].c_str(),
-					request["arg"].to_string().c_str()
-				);
+				debug("Action request:\n",request.to_yaml().c_str());
+				if(request.contains("arg")) {
+					action(
+						request["name"].c_str(),
+						request["arg"].to_string().c_str()
+					);
+				} else {
+					action(
+						request["name"].c_str(),
+						""
+					);
+				}
 
 			} else {
 				Logger::String{
