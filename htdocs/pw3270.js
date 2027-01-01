@@ -135,7 +135,7 @@ class Session {
   }
 
   _bind_actions() {
-    const root = document.getElementById("workspace") || document.getElementById("bottom-bar");
+    const root = document.getElementById("workspace") || document.getElementById("keypad");
     if (!root) {
       return;
     }

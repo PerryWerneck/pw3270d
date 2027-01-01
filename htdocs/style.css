@@ -65,44 +65,6 @@ canvas {
   width: 40%;
 }
 
-#bottom-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 6px;
-}
-
-#bottom-bar .pf-row {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 4px;
-}
-
-#bottom-bar button,
-#keypad button {
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.8em;
-  padding: 4px 0;
-  color: green;
-  background: black;
-  border: 1px solid darkgreen;
-  cursor: pointer;
-  user-select: none;
-}
-
-#bottom-bar button:hover,
-#bottom-bar button:focus-visible,
-#keypad button:hover,
-#keypad button:focus-visible {
-  color: lime;
-  border-color: lime;
-}
-
-#bottom-bar button:active,
-#keypad button:active {
-  background: #003300;
-}
-
 #keypad {
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -122,7 +84,12 @@ canvas {
   align-items: stretch;
 }
 
+#keypad .keypad-row.pf-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 #keypad button {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -130,8 +97,24 @@ canvas {
   height: 2.2em;
   width: 100%;
   padding: 4px 6px;
-  box-sizing: border-box;
+  font-family: "Roboto Mono", monospace;
+  font-size: 0.8em;
+  color: green;
+  background: black;
+  border: 1px solid darkgreen;
+  cursor: pointer;
+  user-select: none;
   white-space: nowrap;
+}
+
+#keypad button:hover,
+#keypad button:focus-visible {
+  color: lime;
+  border-color: lime;
+}
+
+#keypad button:active {
+  background: #003300;
 }
 
 #keypad .col-2 {
