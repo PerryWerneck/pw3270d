@@ -33,53 +33,64 @@ using namespace std;
 
 namespace pw3270d {
 
-	static const char *color_names[lib3270_color_count] = {
-		"black",		 // lib3270_color_neutral_black
-		"blue",			 // lib3270_color_blue
-		"red",			 // lib3270_color_red
-		"pink",			 // lib3270_color_pink
-		"green",		 // lib3270_color_green
-		"turquoise",	 // lib3270_color_turquoise
-		"yellow",		 // lib3270_color_yellow
-		"white",		 // lib3270_color_neutral_white
-		"black",		 // lib3270_color_black
-		"navy",			 // lib3270_color_deep_blue
-		"orange",		 // lib3270_color_orange
-		"purple",		 // lib3270_color_purple
-		"darkgreen",	 // lib3270_color_dark_green
-		"darkturquoise", // lib3270_color_dark_turquoise
-		"grey",			 // lib3270_color_grey
-		"white",		 // lib3270_color_white
+	static const char * color_name(int index)  {
 
-		"dimgrey",		   // lib3270_color_intensity_neutral_black
-		"lightblue",	   // lib3270_color_intensity_blue
-		"orangered",	   // lib3270_color_intensity_red
-		"lightpink",	   // lib3270_color_intensity_pink
-		"lightgreen",	   // lib3270_color_intensity_green
-		"mediumturquoise", // lib3270_color_intensity_turquoise
-		"lightyellow",	   // lib3270_color_intensity_yellow
-		"whitesmoke",	   // lib3270_color_intensity_neutral_white
-		"dimgrey",		   // lib3270_color_intensity_black
-		"mediumblue",	   // lib3270_color_intensity_deep_blue
-		"darkorange",	   // lib3270_color_intensity_orange
-		"mediumpurple",	   // lib3270_color_intensity_purple
-		"palegreen",	   // lib3270_color_intensity_pale_green
-		"paleturquoise",   // lib3270_color_intensity_pale_turquoise
-		"lightgrey",	   // lib3270_color_intensity_grey
-		"white",		   // lib3270_color_intensity_white
+		static String theme{
+			"theme-",
+			Config::Value<string>{"tn3270-session","theme-name","default"}.c_str()
+		};
 
-		// Fields
-		"green", // lib3270_color_field_default
-		"red",	 // lib3270_color_field_intensified
-		"cyan",	 // lib3270_color_field_protected
-		"white", // lib3270_color_field_protected_intensified
+		static Config::Value<string> color_names[lib3270_color_count] = {
+			{theme.c_str(),"neutral-black","black"},					// lib3270_color_neutral_black
+			{theme.c_str(),"blue","blue"},			 					// lib3270_color_blue
+			{theme.c_str(),"red","red"},			 					// lib3270_color_red
+			{theme.c_str(),"pink","pink"},			 					// lib3270_color_pink
+			{theme.c_str(),"green","green"},		 					// lib3270_color_green
+			{theme.c_str(),"turquoise","turquoise"},					// lib3270_color_turquoise
+			{theme.c_str(),"yellow","yellow"},		 					// lib3270_color_yellow
+			{theme.c_str(),"neutral-white","white"},					// lib3270_color_neutral_white
+			{theme.c_str(),"black","black"},		 					// lib3270_color_black
+			{theme.c_str(),"deep-blue","navy"},							// lib3270_color_deep_blue
+			{theme.c_str(),"orange","orange"},		 					// lib3270_color_orange
+			{theme.c_str(),"purple","purple"},		 					// lib3270_color_purple
+			{theme.c_str(),"dark-green","darkgreen"},					// lib3270_color_dark_green
+			{theme.c_str(),"dark-turquoise","darkturquoise"},			// lib3270_color_dark_turquoise
+			{theme.c_str(),"grey","grey"},			 					// lib3270_color_grey
+			{theme.c_str(),"white","white"},		 					// lib3270_color_white
 
-		// OIA
-		"green", // lib3270_color_program_message
+			{theme.c_str(),"intensity-neutral-black","dimgrey"},		// lib3270_color_intensity_neutral_black
+			{theme.c_str(),"intensity-blue","lightblue"},	   			// lib3270_color_intensity_blue
+			{theme.c_str(),"intensity-red","orangered"},	   			// lib3270_color_intensity_red
+			{theme.c_str(),"intensity-pink","lightpink"},	   			// lib3270_color_intensity_pink
+			{theme.c_str(),"intensity-green","lightgreen"},	   			// lib3270_color_intensity_green
+			{theme.c_str(),"intensity-turquoise","mediumturquoise"}, 	// lib3270_color_intensity_turquoise
+			{theme.c_str(),"intensity-yellow","lightyellow"},	   		// lib3270_color_intensity_yellow
+			{theme.c_str(),"intensity-neutral-white","whitesmoke"},		// lib3270_color_intensity_neutral_white
+			{theme.c_str(),"intensity-black","dimgrey"},		 		// lib3270_color_intensity_black
+			{theme.c_str(),"intensity-deep-blue","mediumblue"},	   		// lib3270_color_intensity_deep_blue
+			{theme.c_str(),"intensity-orange","darkorange"},	   		// lib3270_color_intensity_orange
+			{theme.c_str(),"intensity-purple","mediumpurple"},	   		// lib3270_color_intensity_purple
+			{theme.c_str(),"intensity-pale-green","palegreen"},	   		// lib3270_color_intensity_pale_green
+			{theme.c_str(),"intensity-pale-turquoise","paleturquoise"},	// lib3270_color_intensity_pale_turquoise
+			{theme.c_str(),"intensity-grey","lightgrey"},	   			// lib3270_color_intensity_grey
+			{theme.c_str(),"intensity-white","white"},		   			// lib3270_color_intensity_white
 
-		// Selection
-		"dimgrey", // lib3270_color_selected_background
-	};
+			// Fields
+			{theme.c_str(),"field-default","green"}, 					// lib3270_color_field_default
+			{theme.c_str(),"field-intensified","red"},	 				// lib3270_color_field_intensified
+			{theme.c_str(),"field-protected","cyan"},	 				// lib3270_color_field_protected
+			{theme.c_str(),"field-protected-intensified","white"}, 		// lib3270_color_field_protected_intensified
+
+			// OIA
+			{theme.c_str(),"program-message","green"}, 					// lib3270_color_program_message
+
+			// Selection
+			{theme.c_str(),"selected-background","dimgrey"},			// lib3270_color_selected_background
+		};
+
+		return color_names[index].c_str();
+
+	}
 
 	int Session::check_policy(H3270 *hSession, const char *name, int default_value) {
 		return Config::Value<int>{"policy", name, default_value};
@@ -102,8 +113,8 @@ namespace pw3270d {
 		response["char"] = contents->asc;
 		response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
 		response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
-		response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
-		response["background"] = color_names[lib3270_color_background(contents->attr)];
+		response["foreground"] = color_name(lib3270_color_foreground(contents->attr));
+		response["background"] = color_name(lib3270_color_background(contents->attr));
 		return 0;
 	}
 
