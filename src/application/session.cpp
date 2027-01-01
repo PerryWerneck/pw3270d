@@ -131,6 +131,7 @@
 		cbk->control_unit_state = Session::control_unit_state;
 		cbk->session_ownership_state = Session::session_ownership_state;
 		cbk->luname = Session::luname;
+		cbk->script_state = Session::script_state;
 
 		uuid_generate(uuid);
 

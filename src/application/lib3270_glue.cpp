@@ -215,6 +215,18 @@ namespace pw3270d {
 
 	}
 
+	void Session::script_state(H3270 *h3270, unsigned char on, const char *symbol, const char *script_name) {
+
+		debug("Script state changes to '", symbol, "'");
+		exec(h3270, [on,symbol,script_name](Udjat::Response &response) {
+			response["event"] = "script_state";
+			response["state"] = (int) on;
+			response["symbol"] = symbol; 
+			response["name"] = script_name; 
+		});
+		
+	}
+
 	void Session::action(const char *name, const char *arg) {
 
 		int rc = lib3270_action_activate_by_name(tn3270,name,arg);

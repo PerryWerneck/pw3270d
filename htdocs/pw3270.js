@@ -5,6 +5,8 @@ class Session {
     this.active_state = document.getElementById("active_state");
     this.control_unit_state = document.getElementById("control_unit_state");
     this.session_ownership_state = document.getElementById("session_ownership_state");
+    this.script_state = document.getElementById("script_state");
+    this.luname = document.getElementById("luname");
     this.cursor_position = document.getElementById("cursor_position");
     this.uuid = null;
     this.error = null;
@@ -455,6 +457,20 @@ class Session {
     }
   }
 
+  set_script_state({ symbol, name }) {
+    if (!this.script_state) {
+      return;
+    }
+    this.script_state.textContent = symbol ?? "";
+    this.script_state.title = name ?? "";
+  }
+
+  set_luname({ name }) {
+    if (this.luname) {
+      this.luname.textContent = name ?? "";
+    }
+  }
+
   cursor_move({ row, col }) {
     this._hide_cursor();
     this.cursor_row = Number(row);
@@ -586,6 +602,12 @@ class Session {
         break;
       case "session_ownership_state":
         this.set_session_ownership_state(data);
+        break;
+      case "script_state":
+        this.set_script_state(data);
+        break;
+      case "luname":
+        this.set_luname(data);
         break;
       case "cursor_move":
         this.cursor_move(data);

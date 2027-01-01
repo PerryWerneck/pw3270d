@@ -63,6 +63,7 @@
 		static void control_unit_state(H3270 *session, unsigned char on, const char *symbol);
 		static void session_ownership_state(H3270 *session, const LIB3270_CSTATE cstate, const char *symbol);
 		static void luname(H3270 *session, const char *name);
+		static void script_state(H3270 *session, unsigned char on, const char *symbol, const char *script_name);
 
 		void send(const std::string &text) noexcept;
 
