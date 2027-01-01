@@ -5,6 +5,7 @@ class Session {
     this.active_state = document.getElementById("active_state");
     this.control_unit_state = document.getElementById("control_unit_state");
     this.session_ownership_state = document.getElementById("session_ownership_state");
+    this.cursor_position = document.getElementById("cursor_position");
     this.uuid = null;
     this.error = null;
     this.socket = null;
@@ -461,6 +462,9 @@ class Session {
     this.cursor_visible = true;
     this._cursorOn = true;
     this._show_cursor();
+    if (this.cursor_position) {
+      this.cursor_position.textContent = `${this.cursor_row + 1}/${this.cursor_col + 1}`;
+    }
   }
 
   erase() {

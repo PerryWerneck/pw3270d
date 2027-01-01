@@ -69,6 +69,12 @@ canvas {
   width: 40%;
 }
 
+#cursor_position {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
 #keypad {
   box-sizing: border-box;
   flex: 0 0 auto;
