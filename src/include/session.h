@@ -47,6 +47,7 @@
 		H3270 *tn3270 = nullptr;
 		uuid_t uuid;
 		time_t activity = time(0);
+		int cursor_addr = 0;
 
 		static void exec(H3270 *h3270, const std::function<void(Session &session, Udjat::Response &response)> &callback) noexcept;
 		static void exec(H3270 *h3270, const std::function<void(Udjat::Response &response)> &callback) noexcept;

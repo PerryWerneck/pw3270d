@@ -25,6 +25,7 @@
 #include <lib3270/screen.h>
 #include <lib3270/colors.h>
 #include <lib3270/oia.h>
+#include <lib3270/session.h>
 #include <lib3270/actions.h>
 #include <udjat/tools/configuration.h>
 
@@ -127,27 +128,39 @@ namespace pw3270d {
 			response["row"] = contents->row;
 			response["col"] = contents->col;
 			load_screen_contents(NULL,contents,&response);
-			// response["char"] = contents->asc;
-			// response["blink"] = (contents->attr & LIB3270_ATTR_BLINK) ? true : false;
-			// response["underline"] = (contents->attr & LIB3270_ATTR_UNDERLINE) ? true : false;
-			// response["foreground"] = color_names[lib3270_color_foreground(contents->attr)];
-			// response["background"] = color_names[lib3270_color_background(contents->attr)];
 		});
 	}
 
 	void Session::cursor_move(H3270 *h3270, unsigned int baddr, unsigned char, unsigned short row, unsigned short col) {
 
 		debug("Cursor moved");
+
+		// Move cursor to new location...
 		exec(h3270, [h3270, row, col, baddr](Udjat::Response &response) {
-			lib3270_screen_enumerate_char(
-				h3270,
-				baddr,baddr+1,
-				(int(*)(H3270 *, const lib3270_screen_contents *, void *)) load_screen_contents,
-				&response
-			);
+
 			response["event"] = "cursor_move";
 			response["row"] = row;
 			response["col"] = col;
+
+		});
+
+		// ... redraw char at the old position ...
+		exec(h3270, [h3270,baddr](Session &session, Udjat::Response &response) {
+
+			response["event"] = "screen_update";
+			response["row"] = lib3270_screen_addr_to_row(h3270,session.cursor_addr);
+			response["col"] = lib3270_screen_addr_to_column(h3270,session.cursor_addr);
+
+			lib3270_screen_enumerate_char(
+					h3270,
+					session.cursor_addr,
+					session.cursor_addr,
+					(int(*)(H3270 *, const lib3270_screen_contents *, void *)) load_screen_contents,
+					&response
+			);
+
+			// ... and save the new position
+			session.cursor_addr = baddr;
 
 		});
 

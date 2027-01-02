@@ -59,29 +59,36 @@
 				
 				if(event.code && *event.code) {
 
-					debug("Searching for action '",event.code,"'");
+					String code = {
+						event.shift ? "Shift-" : "",
+						event.ctrl ? "Ctrl-" : "",
+						event.alt ? "Alt-" : "",
+						event.code
+					};
+
+					debug("Searching for action '",code.c_str(),"'");
 
 					// Scan already mapped actions.
 					for(const auto &mapping : *this) {
-						if(!strcasecmp(mapping.code.c_str(),event.code)) {
+						if(!strcasecmp(mapping.code.c_str(),code.c_str())) {
 							return mapping.action;
 						}
 					}
 
 					// Check for new mapping
-					Config::Value<string> new_mapping{"keyboard-mappings",event.code,event.code};
+					Config::Value<string> new_mapping{"keyboard-mappings",code.c_str(),event.code};
 					for(const LIB3270_ACTION *action = lib3270_get_actions();action->name;action++) {
 						if(!strcasecmp(action->name,new_mapping.c_str())) {
 							// Found mapping
-							emplace_back(event.code,action);
-							Logger::String{"Mapping key '",event.code,"' to action '",action->name,"'"}.trace();
+							emplace_back(code.c_str(),action);
+							Logger::String{"Mapping key '",code.c_str(),"' to action '",action->name,"'"}.trace();
 							return action;
 						}
 					}
 
+					Logger::String{"Cant find action '",code.c_str(),"', ignoring"}.warning();
 				};
 
-				Logger::String{"Cant find action '",event.code,"', ignoring"}.warning();
 				return NULL;
 			}
 		};
